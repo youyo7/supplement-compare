@@ -185,8 +185,8 @@ function priceHome(){
   let n=0;
   const tr=rows.map(p=>{const r=key(p)!=null?++n:'-';return `<tr>
 <td class="rank">${r}</td>
+<td><b>${p.brand}</b></td>
 <td><a class="pname" href="#product-${p.id}">${short(p)}</a></td>
-<td>${p.brand}</td>
 <td>${p.maker||na}</td>
 <td class="c">${p.form}</td>
 <td class="num">${p.mg?`<b>${num(p.mg)}mg</b><span class="meta">기준치의 ${num(p.mg/RDA*100)}%</span>`:na}</td>
@@ -206,7 +206,7 @@ function priceHome(){
 <label class="label" for="ff">제형</label><select id="ff" class="sort">${forms.map(b=>`<option${b===S.form?' selected':''}>${b}</option>`).join('')}</select>
 </div>
 <div class="chips"><span class="label">정렬</span>${Object.keys(SORTS).map(k=>`<button class="sort${k===S.sort?' on':''}" data-sort="${k}">${SORTS[k][0]}</button>`).join('')}</div>
-<div class="tablebox"><table><thead><tr><th>순위</th><th>제품명</th><th>회사명</th><th>제조원</th><th>제형</th><th>비타민C 1일 함량</th><th>1통</th><th>부원료</th><th>원료 원산지</th><th>1일 가격</th><th>1,000mg당 가격</th><th>표시</th></tr></thead><tbody>${tr||'<tr><td colspan="12" class="c muted">조건에 맞는 제품이 없습니다. 검색어나 필터를 바꿔 보세요.</td></tr>'}</tbody></table></div>
+<div class="tablebox"><table><thead><tr><th>순위</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>제형</th><th>비타민C 1일 함량</th><th>1통</th><th>부원료</th><th>원료 원산지</th><th>1일 가격</th><th>1,000mg당 가격</th><th>표시</th></tr></thead><tbody>${tr||'<tr><td colspan="12" class="c muted">조건에 맞는 제품이 없습니다. 검색어나 필터를 바꿔 보세요.</td></tr>'}</tbody></table></div>
 <p class="note">미확인은 공개된 판매 페이지에서 값을 찾지 못한 칸입니다. 값이 없는 제품은 해당 정렬의 순위에서 빠지고 아래에 표시됩니다. 리포좀 제형의 흡수율 차이는 순위에 반영하지 않았습니다.</p>
 <div class="row">
 <div class="card" style="flex:1 1 260px"><h3>같은 공장, 다른 브랜드</h3><p class="note" style="margin-top:6px">제조원이 우리바이오로 표기된 제품 9개와, 그중 원재료가 겹치는 정제 4종을 나란히 놓았습니다.</p><p style="margin-top:10px"><a href="#sample-twins">가격 샘플의 쌍둥이 비교 보기</a></p></div>
@@ -264,8 +264,8 @@ ${row('1정 가격',p=>p.day?'<b>'+won(p.day)+'</b>':na,'최대 '+won(Math.max(.
 <p class="note" style="margin-top:12px">코스트코 72정과 락티브 제품의 주원료 표기에는 쌀겨왁스가 없습니다. 판매처 표기 차이인지 배합 차이인지는 확인되지 않았습니다. 하루틴 제품은 부원료 표기가 일부만 공개되어 있어, 전체 목록이 확인되면 판정이 바뀔 수 있습니다.</p></div>
 <div class="card"><h2>우리바이오가 만든 것으로 확인된 제품 ${P.filter(p=>p.maker&&p.maker.includes('우리바이오')).length}개</h2>
 <p class="note" style="margin:6px 0 14px">판매 페이지나 가격비교 사이트에 제조원이 우리바이오로 표기된 제품입니다. 제조원이 같아도 주원료가 다르면 쌍둥이 제품이 아닙니다.</p>
-<div class="tablebox" style="border-radius:10px"><table style="min-width:900px"><thead><tr><th>번호</th><th>제품명</th><th>회사명</th><th>제조원</th><th>제형</th><th>주원료</th><th>판정</th></tr></thead><tbody>
-${P.filter(p=>p.maker&&p.maker.includes('우리바이오')).map((p,i)=>`<tr><td class="rank" style="font-size:14px">${i+1}</td><td><a class="pname" href="#product-${p.id}">${short(p)}</a></td><td>${p.brand}</td><td>${p.maker}</td><td class="c">${p.form}</td><td style="font-size:13px">${p.main||na}</td><td class="c">${p.twin?'<span class="tag b">부분 일치 묶음</span>':(p.main?'<span class="tag n">해당 없음</span>':'<span class="tag n">원재료 미확인</span>')}</td></tr>`).join('')}
+<div class="tablebox" style="border-radius:10px"><table style="min-width:900px"><thead><tr><th>번호</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>제형</th><th>주원료</th><th>판정</th></tr></thead><tbody>
+${P.filter(p=>p.maker&&p.maker.includes('우리바이오')).map((p,i)=>`<tr><td class="rank" style="font-size:14px">${i+1}</td><td><b>${p.brand}</b></td><td><a class="pname" href="#product-${p.id}">${short(p)}</a></td><td>${p.maker}</td><td class="c">${p.form}</td><td style="font-size:13px">${p.main||na}</td><td class="c">${p.twin?'<span class="tag b">부분 일치 묶음</span>':(p.main?'<span class="tag n">해당 없음</span>':'<span class="tag n">원재료 미확인</span>')}</td></tr>`).join('')}
 </tbody></table></div>
 <p class="note" style="margin-top:12px">그린스토어 제품은 리포좀비타민C혼합제제 구성(비타민C, 해바라기유, 가공유지)이 달라 묶음에 넣지 않았습니다. 동국제약 스틱은 주원료 표기가 같지만 분말 제형이라 정제 묶음과 따로 봅니다. 닥터피엔티와 YDY는 원재료 표기를 확인하지 못했습니다.</p></div>
 <div class="card"><h2>판정 기준</h2><dl class="kv" style="margin:12px 0 0">
@@ -314,6 +314,9 @@ function oldMethod(){
 }
 /* ===== 식품안전나라 신고 데이터 기반 화면 (원료 여러 개) ===== */
 const D=JSON.parse(document.getElementById('vcdata').textContent), INGS=D.ING;
+/* 브랜드: 신고 데이터에는 없음. 판매 페이지 등으로 확인된 것만 신고번호 기준으로 넣는다 */
+const BR={};
+const brCell=id=>BR[id]?`<b>${esc(BR[id])}</b>`:'<span class="muted">-</span>';
 INGS.forEach(g=>{g.rl=g.fx?'인정 최소량':'기준치';g.ull=g.fx?'인정 최대량':'상한섭취량';g.uls=g.fx?'인정 최대량':'상한';});
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cnt=a=>Object.entries(a.reduce((m,x)=>(m[x]=(m[x]||0)+1,m),{})).sort((x,y)=>y[1]-x[1]);
@@ -384,9 +387,9 @@ function indBar(){
 function vtable(){
   const rows=vlist(), key=SV[T.sort][1]; let k=0;
   const tr=rows.slice(0,T.n).map(p=>{const r=key(p)!=null?++k:'-';return `<tr><td class="rank">${r}</td>
-<td><a class="pname" href="#p-${p.id}">${esc(p.n)}</a></td><td><button class="linkbtn" data-mk="${esc(p.m)}" title="이 제조원 제품만 보기">${esc(p.m)}</button></td><td class="c">${p.dt}</td><td class="c"><button class="linkbtn" data-ff1="${esc(p.f)}" title="이 제형만 보기">${esc(p.f)}</button></td>
+<td class="c">${brCell(p.id)}</td><td><a class="pname" href="#p-${p.id}">${esc(p.n)}</a></td><td><button class="linkbtn" data-mk="${esc(p.m)}" title="이 제조원 제품만 보기">${esc(p.m)}</button></td><td class="c">${p.dt}</td><td class="c"><button class="linkbtn" data-ff1="${esc(p.f)}" title="이 제형만 보기">${esc(p.f)}</button></td>
 <td class="num">${dmCell(p)}</td><td class="c">${p.ex}개</td><td>${vtags(p)}</td><td class="c">${buyLink(p.n,p.exp)}</td><td class="c">${myBtn(p.id)}</td></tr>`;}).join('');
-  return `<div id="vres"><div class="tablebox"><table><thead><tr><th>${SV[T.sort][2]}</th><th>제품명</th><th>제조원(신고업체)</th><th>신고일</th><th>제형</th><th>${G.name} 1일 함량</th><th>부원료</th><th>표시</th><th>구매</th><th>MY</th></tr></thead><tbody>${tr||'<tr><td colspan="10" class="c muted">조건에 맞는 제품이 없습니다. 적용 중인 조건을 해제해 보세요.</td></tr>'}</tbody></table></div>
+  return `<div id="vres"><div class="tablebox"><table><thead><tr><th>${SV[T.sort][2]}</th><th>브랜드</th><th>제품명</th><th>제조원(신고업체)</th><th>신고일</th><th>제형</th><th>${G.name} 1일 함량</th><th>부원료</th><th>표시</th><th>구매</th><th>MY</th></tr></thead><tbody>${tr||'<tr><td colspan="11" class="c muted">조건에 맞는 제품이 없습니다. 적용 중인 조건을 해제해 보세요.</td></tr>'}</tbody></table></div>
 <div class="row" style="align-items:center;justify-content:space-between;margin-top:12px"><span class="note">조건에 맞는 ${num(rows.length)}개 중 ${num(Math.min(T.n,rows.length))}개 표시</span>${rows.length>T.n?'<button class="sort" data-more="1">50개 더 보기</button>':''}</div></div>`;
 }
 function home(){
@@ -434,8 +437,8 @@ function analyze(g){
 }
 const dcell=(v,isMode)=>isMode?esc(v):`<span class="diff">${esc(v)}</span>`;
 function groupTable(g,mode,hl){
-  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:900px"><thead><tr><th>번호</th><th>제품명</th><th>제조원</th><th>신고일</th><th>1일 함량</th><th>표시량 기준</th><th>소비기한</th><th>구매</th></tr></thead><tbody>
-${g.map((x,i)=>`<tr${x.id===hl?' style="background:var(--accent-soft)"':''}><td class="rank" style="font-size:14px">${i+1}</td><td><a class="pname" href="#p-${x.id}">${esc(x.n)}</a>${x.exp?' <span class="tag n">수출용</span>':''}</td><td>${esc(x.m)}</td><td class="c">${x.dt}</td><td class="num">${dcell(dmTxt(x),dmTxt(x)===mode.dm)}</td><td class="c">${dcell(x.basis||'-',(x.basis||'-')===mode.basis)}</td><td class="c">${dcell(x.sh||'-',(x.sh||'-')===mode.sh)}</td><td class="c">${buyLink(x.n,x.exp)}</td></tr>`).join('')}</tbody></table></div>
+  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:900px"><thead><tr><th>번호</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>신고일</th><th>1일 함량</th><th>표시량 기준</th><th>소비기한</th><th>구매</th></tr></thead><tbody>
+${g.map((x,i)=>`<tr${x.id===hl?' style="background:var(--accent-soft)"':''}><td class="rank" style="font-size:14px">${i+1}</td><td class="c">${brCell(x.id)}</td><td><a class="pname" href="#p-${x.id}">${esc(x.n)}</a>${x.exp?' <span class="tag n">수출용</span>':''}</td><td>${esc(x.m)}</td><td class="c">${x.dt}</td><td class="num">${dcell(dmTxt(x),dmTxt(x)===mode.dm)}</td><td class="c">${dcell(x.basis||'-',(x.basis||'-')===mode.basis)}</td><td class="c">${dcell(x.sh||'-',(x.sh||'-')===mode.sh)}</td><td class="c">${buyLink(x.n,x.exp)}</td></tr>`).join('')}</tbody></table></div>
 <p class="note" style="margin-top:6px">주황색 값은 이 묶음에서 가장 흔한 값과 다른 항목입니다.</p>`;
 }
 const sdBox=a=>`<div class="row" style="margin-top:14px;align-items:stretch">
@@ -547,8 +550,8 @@ function myList(k,c){
   const o=k==='cur'?'alt':'cur';
   return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${LN[k]} ${c.its.length}개</h2><div class="chips">${k==='alt'?'<button class="sort" data-mycopy="1">지금 조합을 복사해 오기</button>':''}${c.its.length?`<button class="sort" data-myclear="${k}">비우기</button>`:''}</div></div>
 ${!c.its.length?`<p class="note" style="margin-top:10px">${k==='cur'?'<a href="#home">검색·랭킹</a>에서 "+ 지금"을 눌러 먹고 있는 제품을 담으세요.':'바꿔 볼 제품을 "+ 비교"로 담거나, 지금 조합을 복사한 뒤 제품을 넣고 빼 보세요.'}</p>`:`
-<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1040px"><thead><tr><th>번호</th><th>제품명</th><th>원료</th><th>1일 함량</th><th>구매가(원)</th><th>며칠분</th><th>하루 비용</th><th>구매</th><th>옮기기</th><th>빼기</th></tr></thead><tbody>
-${c.its.map((i,n)=>`<tr><td class="rank" style="font-size:14px">${n+1}</td><td><a class="pname" href="#${i.g?'p':'a'}-${i.p.id}">${esc(i.p.n)}</a><span class="meta">${esc(i.p.m)}</span></td><td class="c">${i.g?i.g.name:'<span class="muted">6개 원료 외</span>'}</td><td class="num">${i.p.dm!=null?amt(i.p.dm,i.g):(i.g?'<span class="muted">계산 보류</span>':'<span class="muted">계산 대상 아님</span>')}</td>
+<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1040px"><thead><tr><th>번호</th><th>브랜드</th><th>제품명</th><th>원료</th><th>1일 함량</th><th>구매가(원)</th><th>며칠분</th><th>하루 비용</th><th>구매</th><th>옮기기</th><th>빼기</th></tr></thead><tbody>
+${c.its.map((i,n)=>`<tr><td class="rank" style="font-size:14px">${n+1}</td><td class="c">${brCell(i.p.id)}</td><td><a class="pname" href="#${i.g?'p':'a'}-${i.p.id}">${esc(i.p.n)}</a><span class="meta">${esc(i.p.m)}</span></td><td class="c">${i.g?i.g.name:'<span class="muted">${INGS.length}개 원료 외</span>'}</td><td class="num">${i.p.dm!=null?amt(i.p.dm,i.g):(i.g?'<span class="muted">계산 보류</span>':'<span class="muted">계산 대상 아님</span>')}</td>
 <td class="c"><input class="search myin" style="flex:none;width:110px;height:36px;text-align:right" type="number" min="0" step="100" inputmode="numeric" data-myf="${k}|${i.p.id}|price" value="${i.x.price||''}" placeholder="예: 19800" aria-label="구매가"></td>
 <td class="c"><input class="search myin" style="flex:none;width:80px;height:36px;text-align:right" type="number" min="1" step="1" inputmode="numeric" data-myf="${k}|${i.p.id}|days" value="${i.x.days||''}" placeholder="예: 30" aria-label="며칠분"></td>
 <td class="num">${i.x.price>0&&i.x.days>0?'<b>'+wonR(i.x.price/i.x.days)+'</b>':'<span class="muted">-</span>'}</td><td class="c">${buyLink(i.p.n,i.p.exp)}</td>
@@ -628,8 +631,8 @@ function aResults(){
   if(!hit.length) return box(`<p class="note">"${esc(AQ)}"(으)로 찾은 제품이 없습니다. 띄어쓰기를 빼거나 더 짧게 넣어 보세요.</p>`);
   const S=hit.slice(0,AN);
   return box(`<div class="chips" style="margin-bottom:8px"><span class="note">${num(hit.length)}개 찾음</span><span class="label" style="margin-left:8px">정렬</span><button class="sort${ASORT==='dt'?' on':''}" data-asort="dt">최근 신고 순</button><button class="sort${ASORT==='same'?' on':''}" data-asort="same">같은 배합 많은 순</button></div>
-<div class="tablebox"><table style="min-width:900px"><thead><tr><th>번호</th><th>제품명</th><th>제조원</th><th>제형</th><th>신고일</th><th>같은 배합</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
-${S.map((o,k)=>`<tr><td class="rank" style="font-size:14px">${k+1}</td><td><a class="pname" href="#a-${o.id}">${esc(o.n)}</a></td><td>${esc(o.m)}</td><td class="c">${esc(o.f)}</td><td class="c">${o.d}</td><td>${aTags(o)}</td><td class="c">${buyLink(o.n,o.x)}</td><td class="c">${myBtn(o.id)}</td></tr>`).join('')}
+<div class="tablebox"><table style="min-width:900px"><thead><tr><th>번호</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>제형</th><th>신고일</th><th>같은 배합</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
+${S.map((o,k)=>`<tr><td class="rank" style="font-size:14px">${k+1}</td><td class="c">${brCell(o.id)}</td><td><a class="pname" href="#a-${o.id}">${esc(o.n)}</a></td><td>${esc(o.m)}</td><td class="c">${esc(o.f)}</td><td class="c">${o.d}</td><td>${aTags(o)}</td><td class="c">${buyLink(o.n,o.x)}</td><td class="c">${myBtn(o.id)}</td></tr>`).join('')}
 </tbody></table></div>${hit.length>AN?`<div style="text-align:center;margin-top:10px"><button class="sort" data-amore="1">${num(Math.min(20,hit.length-AN))}개 더 보기 (남은 ${num(hit.length-AN)}개)</button></div>`:''}`);
 }
 function searchHero(){
@@ -647,15 +650,15 @@ function searchHero(){
 /* 거의 쌍둥이 비교표: A에만 / B에만 */
 function nearTable(o){
   const me=new Set(o.t), L=o.nr.map(i=>ALL.R[i]).sort((a,b)=>b.d.localeCompare(a.d));
-  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:980px"><thead><tr><th>번호</th><th>제품명</th><th>신고일 ↓</th><th>같은 원료</th><th>이 제품에만 있는 원료</th><th>그 제품에만 있는 원료</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
+  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:980px"><thead><tr><th>번호</th><th>브랜드</th><th>제품명</th><th>신고일 ↓</th><th>같은 원료</th><th>이 제품에만 있는 원료</th><th>그 제품에만 있는 원료</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
 ${L.map((q,k)=>{const qs=new Set(q.t),onlyMe=o.t.filter(t=>!qs.has(t)),onlyQ=q.t.filter(t=>!me.has(t)),same=o.t.length-onlyMe.length;
- return `<tr><td class="rank" style="font-size:14px">${k+1}</td><td style="min-width:200px"><a class="pname" href="#a-${q.id}">${esc(q.n)}</a></td><td class="c">${q.d}</td><td class="num">${same}개</td><td>${onlyMe.map(t=>`<span class="tag b">${esc(tkn(t))}</span>`).join('')||'<span class="muted">없음</span>'}</td><td>${onlyQ.map(t=>`<span class="tag w">${esc(tkn(t))}</span>`).join('')||'<span class="muted">없음</span>'}</td><td class="c">${buyLink(q.n,q.x)}</td><td class="c">${myBtn(q.id)}</td></tr>`;}).join('')}
+ return `<tr><td class="rank" style="font-size:14px">${k+1}</td><td class="c">${brCell(q.id)}</td><td style="min-width:200px"><a class="pname" href="#a-${q.id}">${esc(q.n)}</a></td><td class="c">${q.d}</td><td class="num">${same}개</td><td>${onlyMe.map(t=>`<span class="tag b">${esc(tkn(t))}</span>`).join('')||'<span class="muted">없음</span>'}</td><td>${onlyQ.map(t=>`<span class="tag w">${esc(tkn(t))}</span>`).join('')||'<span class="muted">없음</span>'}</td><td class="c">${buyLink(q.n,q.x)}</td><td class="c">${myBtn(q.id)}</td></tr>`;}).join('')}
 </tbody></table></div>`;
 }
 function twinList(o){
   const L=(o.tw?ALL.tw[o.tw]:[]).filter(q=>q!==o).sort((a,b)=>b.d.localeCompare(a.d));
-  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:820px"><thead><tr><th>번호</th><th>제품명</th><th>제조원</th><th>신고일</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
-${L.map((q,k)=>`<tr><td class="rank" style="font-size:14px">${k+1}</td><td><a class="pname" href="#a-${q.id}">${esc(q.n)}</a>${q.x?' <span class="tag n">수출용</span>':''}</td><td>${esc(q.m)}${q.m!==o.m?' <span class="tag b">다른 제조원</span>':''}</td><td class="c">${q.d}</td><td class="c">${buyLink(q.n,q.x)}</td><td class="c">${myBtn(q.id)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:820px"><thead><tr><th>번호</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>신고일</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
+${L.map((q,k)=>`<tr><td class="rank" style="font-size:14px">${k+1}</td><td class="c">${brCell(q.id)}</td><td><a class="pname" href="#a-${q.id}">${esc(q.n)}</a>${q.x?' <span class="tag n">수출용</span>':''}</td><td>${esc(q.m)}${q.m!==o.m?' <span class="tag b">다른 제조원</span>':''}</td><td class="c">${q.d}</td><td class="c">${buyLink(q.n,q.x)}</td><td class="c">${myBtn(q.id)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 const NEARNOTE='거의 쌍둥이는 같은 제조원·같은 제형에서 기능성 원료(주원료·혼합제제 원료)가 모두 같고, 원재료 6개 이상이 같으며, 기타·캡슐 원료만 한쪽당 1~2개 다른 제품입니다. 같은 브랜드의 리뉴얼, 이름만 바뀐 원료 표기도 포함될 수 있고, 어느 쪽이 먼저 만든 배합인지나 계약 관계는 신고 데이터로 알 수 없습니다.';
 function nearSection(id){
