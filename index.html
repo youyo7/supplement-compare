@@ -285,8 +285,8 @@ function ingredients(){
   return `<div class="stack">
 <div><h1>이 원료의 효능, 누가 인정했나</h1><p class="lead">같은 "좋다"라도 근거의 무게가 다릅니다. 원료마다 근거 등급과 인정된 섭취량을 정리했습니다.</p></div>
 <div class="row">${g.map(x=>`<div class="card" style="flex:1 1 230px"><span class="tag ${x[2]}" style="font-size:13px">${x[0]} ${x[1]}</span><p class="note" style="margin-top:8px">${x[3]}</p></div>`).join('')}</div>
-<div class="tablebox"><table style="min-width:860px"><thead><tr><th>번호</th><th>원료</th><th>등급</th><th>인정되거나 알려진 내용</th><th>기준 섭취량</th><th>근거</th></tr></thead><tbody>
-${r.map((x,i)=>`<tr><td class="rank" style="font-size:14px">${i+1}</td><td><b>${x[0]}</b></td><td class="c"><span class="tag ${cls[x[1]]}">${x[1]}</span></td><td>${x[2]}</td><td>${x[3]}</td><td class="muted">${x[4]}</td></tr>`).join('')}</tbody></table></div>
+<div class="tablebox"><table style="min-width:980px"><thead><tr><th>번호</th><th>원료</th><th>등급</th><th>인정되거나 알려진 내용</th><th>기준 섭취량</th><th>근거</th></tr></thead><tbody>
+${r.map((x,i)=>`<tr><td class="rank" style="font-size:14px">${i+1}</td><td style="white-space:nowrap"><b>${x[0]}</b></td><td class="c"><span class="tag ${cls[x[1]]}">${x[1]}</span></td><td style="min-width:260px">${x[2]}</td><td style="min-width:150px">${x[3]}</td><td class="muted" style="white-space:nowrap">${x[4]}</td></tr>`).join('')}</tbody></table></div>
 <div class="card"><h2>인정 섭취량 대비 얼마나 들었나</h2><p class="note" style="margin:6px 0 14px">제품에 든 양을 인정된 최소 섭취량과 비교하면, 이름만 올린 원료인지 알 수 있습니다.</p>
 <dl class="kv"><dt>비타민C 500mg 제품</dt><dd>기준치의 500% · 상한섭취량의 25%<div class="bar"><i style="width:25%"></i></div></dd>
 <dt>비타민C 3,000mg 제품</dt><dd>상한섭취량의 150%<div class="bar"><i class="over" style="width:100%"></i></div></dd>
