@@ -596,7 +596,8 @@ ${INGS.map((g,i)=>`<tr><td class="rank" style="font-size:14px">${i+1}</td><td><b
 <dt>부원료</dt><dd>신고서의 기타 원료와 캡슐 원료 개수</dd>
 <dt>쌍둥이 (원재료가 같은 제품)</dt><dd>제형이 같고, 주원료·혼합제제 원료·기타 원료·캡슐 원료를 합친 목록이 순서와 관계없이 모두 같은 제품. 원료 이름의 띄어쓰기는 통일해서 비교합니다 ("비타민 C"와 "비타민C"는 같은 원료).</dd>
 <dt>거의 쌍둥이</dt><dd>${NEARNOTE} 원재료가 5개 미만인 제품과 수출용은 비교하지 않습니다.</dd>
-<dt>전체 검색</dt><dd>식약처에 신고된 건강기능식품 ${num(AST.n)}개 전체에서 제품명과 제조원으로 찾습니다. 1일 함량과 상한 지표는 원료별 랭킹에 있는 ${INGS.length}개 원료 단일 제품에만 있습니다.</dd>
+<dt>영양제형 일반식품</dt><dd>식품안전나라 식품(첨가물)품목제조보고 1,089,229건 중, 섭취방법에 매일 먹는 양이 정해져 있고(예: 1일 1회 1포) 원재료나 제품명에 건강 원료가 있는 ${num(FST.n)}개입니다. 라면·과자 같은 식사·간식 유형, 업체용 원료, 병음료, 쉐이크·식사 대용, 단백질 파우더는 뺐습니다. 무작위 100개를 사람이 확인했을 때 99개가 기준에 맞았습니다. 쌍둥이는 품목유형과 원재료 목록이 같은 제품 ${num(FST.twin_members)}개(${num(FST.twin_groups)}개 묶음)이고, 원재료 일부가 유형 이름으로만 신고된 제품 ${num(FST.vague)}개는 "신고 원재료 같음"으로 따로 표시합니다.</dd>
+<dt>전체 검색</dt><dd>식약처에 신고된 건강기능식품 ${num(AST.n)}개와 영양제형 일반식품 ${num(FST.n)}개에서 제품명과 제조원으로 찾습니다. 1일 함량과 상한 지표는 원료별 랭킹에 있는 ${INGS.length}개 원료 단일 제품에만 있습니다.</dd>
 <dt>구매 링크</dt><dd>${BUY_NOTE}</dd>
 <dt>광고</dt><dd>광고는 "광고"라고 표시한 한 줄 자리에만 싣습니다. 순위, 지표, 제품 정렬에는 영향을 주지 않으며 영양제 제품 광고는 받지 않습니다.</dd>
 <dt>묶음의 차이점</dt><dd>1일 함량, 표시량 기준, 소비기한, 제조원 중 묶음 안에서 값이 둘 이상인 항목. 가장 흔한 값과 다른 칸은 주황색으로 표시합니다.</dd></dl></div>
@@ -605,13 +606,21 @@ ${INGS.map((g,i)=>`<tr><td class="rank" style="font-size:14px">${i+1}</td><td><b
 }
 /* v12: 전체 제품 검색 · 쌍둥이 · 거의 쌍둥이 (data/all.json을 필요할 때 불러옴) */
 const AST={"pairs": 7688, "near_products": 4664, "twin_groups": 2254, "twin_members": 7989, "n": 46585};
+/* 영양제형 일반식품 (식품안전나라 I1250·C002, 2026-12-01 수신) */
+const FST={n:28447,twin_groups:789,twin_members:2897,soft_groups:952,soft_members:3023,vague:16620};
+let AKIND='all';
+const kindTag=o=>o.k?'<span class="tag w">일반식품</span>':'<span class="tag g">건강기능식품</span>';
 let ALL=null, ALLP=null, AQ='', AN=20, ASORT='dt';
 const nz=s=>String(s||'').replace(/\s+/g,'').replace(/（/g,'(').replace(/）/g,')');
 function loadAll(){
   if(ALL) return Promise.resolve(ALL);
-  if(!ALLP) ALLP=fetch('data/all.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(a=>{
+  if(!ALLP) ALLP=Promise.all([fetch('data/all.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}),fetch('data/food.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([a,fd])=>{
     const m=a[0],R=a.slice(1),byId={},tw={},q=[];
-    R.forEach((r,i)=>{const o={i,id:r[0],n:r[1],m:m.mk[r[2]],d:r[3],f:m.fm[r[4]],t:r[5],tw:r[6],x:r[7],nr:r[8]};R[i]=o;byId[o.id]=o;if(o.tw)(tw[o.tw]=tw[o.tw]||[]).push(o);q.push((o.n+' '+o.m).toLowerCase().replace(/\s+/g,''));});
+    R.forEach((r,i)=>{const o={i,k:0,id:r[0],n:r[1],m:m.mk[r[2]],d:r[3],f:m.fm[r[4]],t:r[5],tw:r[6],x:r[7],nr:r[8]};R[i]=o;});
+    if(fd){const fm=fd[0],off=m.tk.length;fm.tk.forEach(t=>m.tk.push(t));
+      for(let j=1;j<fd.length;j++){const r=fd[j];if(byId[r[0]])continue;R.push({i:R.length,k:1,id:r[0],n:r[1],m:fm.mk[r[2]],d:r[3],f:fm.fm[r[4]],t:r[5].map(t=>t+off),tw:r[6]?r[6]+100000:0,x:0,nr:[],v:r[7],us:r[8]});}
+      m.food=true;}
+    R.forEach(o=>{byId[o.id]=o;if(o.tw)(tw[o.tw]=tw[o.tw]||[]).push(o);q.push((o.n+' '+o.m).toLowerCase().replace(/\s+/g,''));});
     ALL={meta:m,R,byId,tw,q};return ALL;}).catch(e=>{ALLP=null;throw e;});
   return ALLP;
 }
@@ -619,30 +628,35 @@ const tkn=i=>ALL.meta.tk[i];
 const aLink=o=>BYID[o.id]?`#p-${o.id}`:`#a-${o.id}`;
 const ensureMy=(id)=>{const o=ALL&&ALL.byId[id];return o?{n:o.n,m:o.m}:{};};
 function aTags(o){const tws=o.tw?ALL.tw[o.tw].length-1:0,nr=o.nr.length;
-  return (tws?`<span class="tag b">쌍둥이 ${tws}개</span>`:'')+(nr?`<span class="tag w">거의 쌍둥이 ${nr}개</span>`:'')+(!tws&&!nr?'<span class="tag n">같은 배합 없음</span>':'')+(o.x?'<span class="tag n">수출용</span>':'');}
+  return (tws?`<span class="tag b">${o.v?'신고 원재료 같음':'쌍둥이'} ${tws}개</span>`:'')+(nr?`<span class="tag w">거의 쌍둥이 ${nr}개</span>`:'')+(!tws&&!nr?'<span class="tag n">같은 배합 없음</span>':'')+(o.x?'<span class="tag n">수출용</span>':'');}
 function aResults(){
   const box=q=>`<div id="ares">${q}</div>`;
   const q=AQ.trim().toLowerCase().replace(/\s+/g,'');
-  if(q.length<2) return box(`<p class="note">제품명이나 제조원을 두 글자 이상 넣으면 신고된 건강기능식품 ${num(AST.n)}개 전체에서 찾습니다.</p>`);
+  if(q.length<2) return box(`<p class="note">제품명이나 제조원을 두 글자 이상 넣으면 건강기능식품 ${num(AST.n)}개와 영양제처럼 먹는 일반식품 ${num(FST.n)}개에서 찾습니다.</p>`);
   if(!ALL) return box('<p class="note">전체 제품 목록을 불러오는 중입니다…</p>');
-  const hit=[];for(let i=0;i<ALL.R.length;i++){if(ALL.q[i].includes(q))hit.push(ALL.R[i]);}
+  const all=[];for(let i=0;i<ALL.R.length;i++){if(ALL.q[i].includes(q))all.push(ALL.R[i]);}
+  const nk=[all.length,all.filter(o=>!o.k).length,0];nk[2]=nk[0]-nk[1];
+  const hit=AKIND==='all'?all:all.filter(o=>AKIND==='food'?o.k:!o.k);
+  const kchips=`<div class="chips" style="margin-bottom:8px"><span class="label">구분</span>${[['all','전체',nk[0]],['hf','건강기능식품',nk[1]],['food','일반식품',nk[2]]].map(c=>`<button class="sort${AKIND===c[0]?' on':''}" data-akind="${c[0]}">${c[1]} ${num(c[2])}</button>`).join('')}</div>`;
   const same=o=>(o.tw?ALL.tw[o.tw].length-1:0)+o.nr.length;
   hit.sort(ASORT==='same'?(a,b)=>same(b)-same(a)||b.d.localeCompare(a.d):(a,b)=>b.d.localeCompare(a.d)||a.n.localeCompare(b.n,'ko'));
-  if(!hit.length) return box(`<p class="note">"${esc(AQ)}"(으)로 찾은 제품이 없습니다. 띄어쓰기를 빼거나 더 짧게 넣어 보세요.</p>`);
+  if(!all.length) return box(`<p class="note">"${esc(AQ)}"(으)로 찾은 제품이 없습니다. 띄어쓰기를 빼거나 더 짧게 넣어 보세요. 판매 이름이 신고 이름과 다르거나, 여기 없는 종류의 일반식품일 수 있습니다.</p>`);
+  if(!hit.length) return box(kchips+`<p class="note">이 구분에는 찾은 제품이 없습니다.</p>`);
   const S=hit.slice(0,AN);
-  return box(`<div class="chips" style="margin-bottom:8px"><span class="note">${num(hit.length)}개 찾음</span><span class="label" style="margin-left:8px">정렬</span><button class="sort${ASORT==='dt'?' on':''}" data-asort="dt">최근 신고 순</button><button class="sort${ASORT==='same'?' on':''}" data-asort="same">같은 배합 많은 순</button></div>
-<div class="tablebox"><table style="min-width:900px"><thead><tr><th>번호</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>제형</th><th>신고일</th><th>같은 배합</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
-${S.map((o,k)=>`<tr><td class="rank" style="font-size:14px">${k+1}</td><td class="c">${brCell(o.id)}</td><td><a class="pname" href="#a-${o.id}">${esc(o.n)}</a></td><td>${esc(o.m)}</td><td class="c">${esc(o.f)}</td><td class="c">${o.d}</td><td>${aTags(o)}</td><td class="c">${buyLink(o.n,o.x)}</td><td class="c">${myBtn(o.id)}</td></tr>`).join('')}
+  return box(kchips+`<div class="chips" style="margin-bottom:8px"><span class="note">${num(hit.length)}개 찾음</span><span class="label" style="margin-left:8px">정렬</span><button class="sort${ASORT==='dt'?' on':''}" data-asort="dt">최근 신고 순</button><button class="sort${ASORT==='same'?' on':''}" data-asort="same">같은 배합 많은 순</button></div>
+<div class="tablebox"><table style="min-width:1040px"><thead><tr><th>번호</th><th>구분</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>제형·유형</th><th>신고일</th><th>같은 배합</th><th>구매</th><th>MY 담기</th></tr></thead><tbody>
+${S.map((o,k)=>`<tr><td class="rank" style="font-size:14px">${k+1}</td><td class="c">${kindTag(o)}</td><td class="c">${brCell(o.id)}</td><td><a class="pname" href="#a-${o.id}">${esc(o.n)}</a></td><td>${esc(o.m)}</td><td class="c">${esc(o.f)}</td><td class="c">${o.d}</td><td>${aTags(o)}</td><td class="c">${buyLink(o.n,o.x)}</td><td class="c">${myBtn(o.id)}</td></tr>`).join('')}
 </tbody></table></div>${hit.length>AN?`<div style="text-align:center;margin-top:10px"><button class="sort" data-amore="1">${num(Math.min(20,hit.length-AN))}개 더 보기 (남은 ${num(hit.length-AN)}개)</button></div>`:''}`);
 }
 function searchHero(){
   return `<section class="card" style="padding:26px 26px 22px;border-color:var(--accent)">
 <h1 style="font-size:28px">지금 먹는 영양제, 이대로 괜찮을까?</h1>
-<p class="lead">식약처에 신고된 건강기능식품 ${num(AST.n)}개에서 원재료가 똑같은 제품(쌍둥이)과 기능성 원료는 같고 나머지 원료만 1~2개 다른 제품(거의 쌍둥이)을 찾아 드립니다.</p>
+<p class="lead">식약처에 신고된 건강기능식품 ${num(AST.n)}개와, 영양제처럼 매일 챙겨 먹게 만든 일반식품 ${num(FST.n)}개에서 원재료가 똑같은 제품(쌍둥이)을 찾아 드립니다. 건강기능식품인지 일반식품인지도 함께 보여 드립니다.</p>
 <div class="row" style="margin-top:14px"><input class="search" id="aq" type="search" style="height:52px;font-size:17px" placeholder="제품명 또는 제조원 (예: 비타민C 1000, 루테인)" value="${esc(AQ)}" aria-label="전체 제품 검색" autocomplete="off"></div>
 <div class="row" style="margin-top:12px">
-<div class="tile" style="flex:1 1 160px;padding:12px 14px"><span>신고된 전체 제품</span><b style="font-size:20px">${num(AST.n)}개</b></div>
-<div class="tile" style="flex:1 1 160px;padding:12px 14px"><span>쌍둥이가 있는 제품</span><b style="font-size:20px">${num(AST.twin_members)}개</b><small>${num(AST.twin_groups)}개 묶음</small></div>
+<div class="tile" style="flex:1 1 160px;padding:12px 14px"><span>건강기능식품</span><b style="font-size:20px">${num(AST.n)}개</b><small>식약처 기능성 인정 제품</small></div>
+<div class="tile" style="flex:1 1 160px;padding:12px 14px"><span>영양제형 일반식품</span><b style="font-size:20px">${num(FST.n)}개</b><small>건강기능식품 아님 · 쌍둥이 ${num(FST.twin_members)}개</small></div>
+<div class="tile" style="flex:1 1 160px;padding:12px 14px"><span>쌍둥이가 있는 건강기능식품</span><b style="font-size:20px">${num(AST.twin_members)}개</b><small>${num(AST.twin_groups)}개 묶음</small></div>
 <div class="tile" style="flex:1 1 160px;padding:12px 14px"><span>거의 쌍둥이가 있는 제품</span><b style="font-size:20px">${num(AST.near_products)}개</b><small>${num(AST.pairs)}쌍 · 같은 제조원</small></div>
 </div>
 <div style="margin-top:14px">${aResults()}</div><p class="note" style="margin-top:8px">${BUY_NOTE}</p></section>`;
@@ -665,6 +679,9 @@ function nearSection(id){
   if(!ALL) return `<div class="card" id="nearbox" data-id="${esc(id)}"><h2>원재료가 같거나 거의 같은 제품</h2><p class="note" style="margin-top:8px">전체 제품 목록을 불러오는 중입니다…</p></div>`;
   const o=ALL.byId[id]; if(!o) return '';
   const tws=o.tw?ALL.tw[o.tw].length-1:0;
+  if(o.k) return `<div class="card" id="nearbox" data-id="${esc(id)}"><h2>${o.v?'신고된 원재료 목록이 같은 제품':'원재료가 같은 제품 (쌍둥이)'} ${tws}개</h2>
+${tws?twinList(o):'<p class="note" style="margin-top:8px">품목유형과 원재료 목록이 모두 같은 다른 일반식품이 없습니다.</p>'}
+<p class="note" style="margin-top:8px">일반식품은 품목유형과 원재료 목록이 모두 같은 제품끼리 묶습니다. 함량은 신고 데이터에 없어 같은지 알 수 없습니다.${o.v?' 이 제품은 원재료 일부가 유형 이름으로만 신고돼 있어, 목록이 같아도 실제 원료가 같다고 볼 수는 없습니다.':''} 거의 쌍둥이는 일반식품에서는 계산하지 않습니다.</p></div>`;
   return `<div class="card" id="nearbox" data-id="${esc(id)}"><h2>원재료가 같은 제품 (쌍둥이) ${tws}개</h2>
 ${tws?twinList(o):'<p class="note" style="margin-top:8px">제형과 원재료 목록이 모두 같은 다른 제품이 없습니다.</p>'}</div>
 <div class="card"><h2>원료 1~2개만 다른 제품 (거의 쌍둥이) ${o.nr.length}개</h2>
@@ -677,13 +694,14 @@ function adetail(id){
   const hit=BYID[id];
   return `<div class="stack">
 <a class="back" href="#home">← 검색으로</a>
-<div><h1>${esc(o.n)}</h1><p class="lead">제조원 ${esc(o.m)} · ${esc(o.f)} · 신고일 ${o.d}</p><div class="chips" style="margin-top:8px">${aTags(o)}${myB('cur',o.id,'지금 먹는 조합')}${myB('alt',o.id,'비교해 볼 조합')}${buyLink(o.n,o.x)}</div></div>
+<div><h1>${esc(o.n)}</h1><p class="lead">제조원 ${esc(o.m)} · ${o.k?'품목유형 ':''}${esc(o.f)} · ${o.k?'보고일':'신고일'} ${o.d}</p><div class="chips" style="margin-top:8px">${kindTag(o)}${aTags(o)}${myB('cur',o.id,'지금 먹는 조합')}${myB('alt',o.id,'비교해 볼 조합')}${buyLink(o.n,o.x)}</div></div>
+${o.k?`<div class="card" style="border-color:var(--warn);background:var(--warn-soft)"><b>이 제품은 건강기능식품이 아니라 일반식품(${esc(o.f)})으로 신고된 제품입니다.</b><p class="note" style="margin-top:6px">식약처의 건강기능식품 기능성 인정을 받은 제품이 아닙니다. 매일 정해진 양을 먹도록 안내하고 건강 원료가 들어 있어 이 사이트에 함께 보여 드립니다.</p>${o.us?`<p class="note" style="margin-top:6px">신고된 섭취방법: ${esc(o.us)}</p>`:''}</div>`:''}
 ${hit?`<div class="card" style="border-color:var(--accent)"><b>${hit[0].name} 1일 함량과 지표가 있는 제품입니다.</b> <a href="#p-${o.id}">함량·상한·부원료 보기 →</a></div>`:''}
 <div class="card"><h2>원재료 ${o.t.length}가지</h2><div style="margin-top:12px">${o.t.map(t=>`<span class="pill">${esc(tkn(t))}</span>`).join('')}</div>
-<p class="note" style="margin-top:6px">품목제조신고번호 ${esc(o.id)} · 신고서의 주원료, 혼합제제 원료, 기타 원료, 캡슐 원료를 합친 목록입니다. 띄어쓰기는 통일했습니다.</p></div>
+<p class="note" style="margin-top:6px">${o.k?`품목제조보고번호 ${esc(o.id)} · 품목제조보고의 원재료 목록입니다(함량 순서 아님). 띄어쓰기는 통일했습니다.${o.v?' 이 제품은 원재료 일부가 "기타가공품" 같은 유형 이름으로만 신고돼 있어, 실제 들어간 원료를 전부 알 수 없습니다.':''}`:`품목제조신고번호 ${esc(o.id)} · 신고서의 주원료, 혼합제제 원료, 기타 원료, 캡슐 원료를 합친 목록입니다. 띄어쓰기는 통일했습니다.`}</p></div>
 ${nearSection(id)}
 ${adSlot('detail')}
-<p class="note">출처: 식품의약품안전처 식품안전나라 건강기능식품 품목제조 신고사항(I0030). 수신일 ${esc(D.meta.got)}. 판매 브랜드와 가격은 신고 데이터에 없습니다.</p>
+<p class="note">출처: 식품의약품안전처 식품안전나라 ${o.k?'식품(첨가물)품목제조보고(I1250)와 원재료(C002). 수신일 2026-12-01':'건강기능식품 품목제조 신고사항(I0030). 수신일 '+esc(D.meta.got)}. 판매 브랜드와 가격은 신고 데이터에 없습니다.</p>
 </div>`;
 }
 /* 진단 카드 */
@@ -778,6 +796,7 @@ app.addEventListener('click',e=>{
   if(g('[data-mmore]')){MKS.n+=50;swapBox(makerTable(),'#mres');return;}
   if(g('[data-amore]')){AN+=20;swapBox(aResults(),'#ares');return;}
   if(b=g('[data-asort]')){ASORT=b.dataset.asort;AN=20;swapBox(aResults(),'#ares');return;}
+  if(b=g('[data-akind]')){AKIND=b.dataset.akind;AN=20;swapBox(aResults(),'#ares');return;}
   if(g('[data-copycard]')){const msg=document.getElementById('copymsg'),t=diagText(myCalc('cur'));
     try{navigator.clipboard.writeText(t).then(()=>{msg.textContent='복사했습니다. 메신저나 메모에 붙여넣으세요.';},()=>{msg.textContent='복사가 막혀 있습니다. 카드를 직접 캡처해 주세요.';});}catch(err){msg.textContent='복사가 막혀 있습니다. 카드를 직접 캡처해 주세요.';}return;}
 });
