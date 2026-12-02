@@ -349,10 +349,12 @@ let MYS={cur:[],alt:[]};
 try{const o=JSON.parse(localStorage.getItem('my-supp2')||'null');if(o){['cur','alt'].forEach(k=>MYS[k]=(o[k]||[]).filter(x=>x&&x.id));}else{MYS.cur=JSON.parse(localStorage.getItem('my-supp')||'[]').filter(id=>BYID[id]).map(id=>({id,price:null,days:null}));}}catch(e){}
 const saveMy=()=>{try{localStorage.setItem('my-supp2',JSON.stringify(MYS));}catch(e){}};
 const inMy=(k,id)=>MYS[k].some(x=>x.id===id);
-const togMy=(k,id)=>{MYS[k]=inMy(k,id)?MYS[k].filter(x=>x.id!==id):[...MYS[k],{id,price:null,days:null,...ensureMy(id)}];saveMy();};
+const togMy=(k,id)=>{const q=(typeof PR!=='undefined'&&PR[id])||{};MYS[k]=inMy(k,id)?MYS[k].filter(x=>x.id!==id):[...MYS[k],{id,price:q.pr||null,days:q.d||null,...ensureMy(id)}];saveMy();};
 const myB=(k,id,l)=>`<button class="sort${inMy(k,id)?' on':''}" data-my="${k}|${id}" title="${LN[k]}에 ${inMy(k,id)?'담겨 있음: 누르면 빼기':'담기'}" style="min-height:28px;padding:0 8px;font-size:12px;white-space:nowrap">${inMy(k,id)?'✓':'+'} ${l}</button>`;
 const myBtn=id=>`<span style="display:inline-flex;flex-direction:column;gap:4px">${myB('cur',id,'지금')}${myB('alt',id,'비교')}</span>`;
-const SV={dt:['최근 신고 순',p=>-Date.parse(p.dt),'번호'],dm:['1일 함량 높은 순',p=>p.dm==null?null:-p.dm,'순위'],ex:['부원료 적은 순',p=>p.ex,'순위'],tw:['쌍둥이 많은 순',p=>p.tw?-TW[p.tw].length:null,'순위']};
+const SV={dt:['최근 신고 순',p=>-Date.parse(p.dt),'번호'],dm:['1일 함량 높은 순',p=>p.dm==null?null:-p.dm,'순위'],ex:['부원료 적은 순',p=>p.ex,'순위'],tw:['쌍둥이 많은 순',p=>p.tw?-TW[p.tw].length:null,'순위'],pd:['하루 가격 낮은 순',p=>prDay(p.id),'순위'],pm:['함량당 가격 낮은 순',p=>perVal(p),'순위']};
+const perVal=p=>{const dd=prDay(p.id);return dd!=null&&p.dm>0?dd/p.dm*(G.u==='mg'?1000:1):null;};
+const perCell=p=>{const v=perVal(p);return v!=null?`<b>${wonR(v)}</b><span class="meta">${G.u==='mg'?'1,000mg':'1'+G.u} 기준</span>`:'<span class="muted" style="font-size:12px;white-space:nowrap">가격 확인 전</span>';};
 const vtags=p=>IND.filter(i=>i.k!=='hold'&&i.t(p)).map(i=>i.k==='tw'?`<a class="tag b" href="#p-${p.id}" title="${i.d}">쌍둥이 ${TW[p.tw].length-1}개</a>`:`<span class="tag ${i.c}" title="${i.d}">${i.l}</span>`).join('')+(p.exp?'<span class="tag n">수출용</span>':'');
 const dmCell=p=>p.dm!=null?`<b>${amt(p.dm)}</b><span class="meta">${G.rl}의 ${num(Math.round(p.dm/G.rda*100))}%</span>`:(p.ds==='보류'?`<span class="muted">계산 보류</span><span class="meta">${p.unit!=null?'표시량 '+num(p.unit)+G.u:''}</span>`:'<span class="muted">-</span>');
 const hitInd=p=>!T.ind.length||(T.mode==='and'?T.ind.every(k=>IND.find(i=>i.k===k).t(p)):T.ind.some(k=>IND.find(i=>i.k===k).t(p)));
@@ -386,8 +388,8 @@ function indBar(){
 }
 function vtable(){
   const rows=vlist(), key=SV[T.sort][1]; let k=0;
-  const tr=rows.slice(0,T.n).map(p=>{const r=key(p)!=null?++k:'-';return `<tr>${PC(p,r,`<td class="num">${dmCell(p)}</td><td class="c">${p.ex}개</td><td>${vtags(p)}</td>`,{href:`#p-${p.id}`,mkBtn:1,ffBtn:1})}</tr>`;}).join('');
-  return `<div id="vres"><div class="tablebox"><table><thead><tr>${PH(`<th>${G.name} 1일 함량</th><th>부원료</th><th>표시</th>`,SV[T.sort][2])}</tr></thead><tbody>${tr||'<tr><td colspan="11" class="c muted">조건에 맞는 제품이 없습니다. 적용 중인 조건을 해제해 보세요.</td></tr>'}</tbody></table></div>
+  const tr=rows.slice(0,T.n).map(p=>{const r=key(p)!=null?++k:'-';return `<tr>${PC(p,r,`<td class="num">${dmCell(p)}</td><td class="num">${perCell(p)}</td><td class="c">${p.ex}개</td><td>${vtags(p)}</td>`,{href:`#p-${p.id}`,mkBtn:1,ffBtn:1})}</tr>`;}).join('');
+  return `<div id="vres"><div class="tablebox"><table><thead><tr>${PH(`<th>${G.name} 1일 함량</th><th>${G.u==='mg'?'1,000mg당 가격':'함량당 가격'}</th><th>부원료</th><th>표시</th>`,SV[T.sort][2])}</tr></thead><tbody>${tr||'<tr><td colspan="14" class="c muted">조건에 맞는 제품이 없습니다. 적용 중인 조건을 해제해 보세요.</td></tr>'}</tbody></table></div>
 <div class="row" style="align-items:center;justify-content:space-between;margin-top:12px"><span class="note">조건에 맞는 ${num(rows.length)}개 중 ${num(Math.min(T.n,rows.length))}개 표시</span>${rows.length>T.n?'<button class="sort" data-more="1">50개 더 보기</button>':''}</div></div>`;
 }
 function home(){
@@ -410,7 +412,7 @@ ${ingChips()}
 ${filterBar()}
 ${indBar()}
 ${adSlot('home')}
-<div class="chips"><span class="label">정렬</span>${Object.keys(SV).map(k=>`<button class="sort${k===T.sort?' on':''}" data-vsort="${k}">${SV[k][0]}</button>`).join('')}</div>
+<div class="chips"><span class="label">정렬</span>${Object.keys(SV).map(k=>{const off=(k==='pd'||k==='pm')&&!Object.keys(PR).length;return `<button class="sort${k===T.sort?' on':''}" data-vsort="${k}"${off?' disabled title="가격 수집 후 열립니다"':''}>${SV[k][0]}${off?' (준비 중)':''}</button>`;}).join('')}</div>
 ${vtable()}
 <p class="note">1일 함량은 신고서의 표시량과 섭취방법으로 계산했습니다. 표시량이 1정 기준인지 1일 섭취량 기준인지 신고서만으로 알 수 없는 제품은 "계산 보류"로 두고 순위에서 뺐습니다. 신고일은 품목제조신고가 접수된 날로, 실제 판매 시작일과 다를 수 있습니다. 판매 브랜드와 가격은 이 데이터에 없습니다.</p>
 </div>`;
@@ -435,7 +437,7 @@ function analyze(g){
 }
 const dcell=(v,isMode)=>isMode?esc(v):`<span class="diff">${esc(v)}</span>`;
 function groupTable(g,mode,hl){
-  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1180px"><thead><tr>${PH('<th>1일 함량</th><th>표시량 기준</th><th>소비기한</th>')}</tr></thead><tbody>
+  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1300px"><thead><tr>${PH('<th>1일 함량</th><th>표시량 기준</th><th>소비기한</th>')}</tr></thead><tbody>
 ${g.map((x,i)=>`<tr${x.id===hl?' style="background:var(--accent-soft)"':''}>${PC(x,i+1,`<td class="num">${dcell(dmTxt(x),dmTxt(x)===mode.dm)}</td><td class="c">${dcell(x.basis||'-',(x.basis||'-')===mode.basis)}</td><td class="c">${dcell(x.sh||'-',(x.sh||'-')===mode.sh)}</td>`,{href:`#p-${x.id}`})}</tr>`).join('')}</tbody></table></div>
 <p class="note" style="margin-top:6px">주황색 값은 이 묶음에서 가장 흔한 값과 다른 항목입니다.</p>`;
 }
@@ -610,12 +612,18 @@ let AKIND='all';
 const kindTag=o=>o.k?'<span class="tag w">일반식품</span>':'<span class="tag g">건강기능식품</span>';
 /* 제품 표 공통 기준: 번호·구분·브랜드·제품명·제조원·제형·유형·신고일 → 표별 항목 → 구매·MY 담기 */
 let RC={},RCM=null;fetch('data/recall.json').then(r=>r.ok?r.json():null).then(j=>{if(j){RC=j.r;RCM=j.meta;if(typeof render==='function')try{render();}catch(e){}}}).catch(()=>{});
+let PR={},PRM=null;fetch('data/price.json').then(r=>r.ok?r.json():null).then(j=>{if(j){PR=j.p||{};PRM=j.meta;if(Object.keys(PR).length&&typeof render==='function')try{render();}catch(e){}}}).catch(()=>{});
+/* 가격 칸: 판매가(pr), 며칠분(d), 확인일(at), 출처(src). 하루 가격 = 판매가 / 며칠분 */
+const prDay=id=>{const x=PR[id];return x&&x.pr>0&&x.d>0?x.pr/x.d:null;};
+const prCell=id=>{const x=PR[id],dd=prDay(id);if(!x||!x.pr)return '<span class="muted" style="font-size:12px;white-space:nowrap">가격 확인 전</span>';
+ return `<b style="white-space:nowrap">${dd!=null?'하루 '+wonR(dd):wonR(x.pr)}</b><span class="meta" style="white-space:nowrap">${dd!=null?wonR(x.pr)+' · '+num(x.d)+'일분':'며칠분 확인 전'}</span><span class="meta" style="white-space:nowrap">${esc(x.src||'')} ${esc(x.at||'')}</span>`;};
+const prDiff=(id,ref)=>{const a=prDay(id),b=prDay(ref);if(a==null||b==null)return '';const d=a-b;return d===0?'<span class="meta">이 제품과 같음</span>':`<span class="meta" style="color:${d<0?'var(--ok)':'var(--warn)'};white-space:nowrap">이 제품보다 하루 ${wonR(Math.abs(d))} ${d<0?'쌈':'비쌈'}</span>`;};
 const rcTag=id=>RC[id]?' <span class="tag w" style="background:#fde8e8;color:#c62828">회수 이력</span>':'';
-const PH=(extra,first)=>`<th>${first||'번호'}</th><th>구분</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>제형·유형</th><th>신고일</th>${extra||''}<th>구매</th><th>MY 담기</th>`;
+const PH=(extra,first)=>`<th>${first||'번호'}</th><th>구분</th><th>브랜드</th><th>제품명</th><th>제조원</th><th>제형·유형</th><th>신고일</th><th>가격</th>${extra||''}<th>구매</th><th>MY 담기</th>`;
 function PC(o,k,extra,opt){opt=opt||{};const d=o.d||o.dt,x=o.x||o.exp,href=opt.href||`#a-${o.id}`;
  const mk=opt.mkBtn?`<button class="linkbtn" data-mk="${esc(o.m)}" title="이 제조원 제품만 보기">${esc(o.m)}</button>`:esc(o.m);
  const ff=opt.ffBtn?`<button class="linkbtn" data-ff1="${esc(o.f)}" title="이 제형만 보기">${esc(o.f)}</button>`:esc(o.f);
- return `<td class="rank" style="font-size:14px">${k}</td><td class="c">${kindTag(o)}</td><td class="c">${brCell(o.id)}</td><td style="min-width:200px"><a class="pname" href="${href}">${esc(o.n)}</a>${x?' <span class="tag n">수출용</span>':''}${rcTag(o.id)}</td><td>${mk}${opt.ref&&o.m!==opt.ref.m?' <span class="tag b">다른 제조원</span>':''}</td><td class="c">${ff}${opt.ref&&o.f!==opt.ref.f?' <span class="tag b">다른 제형</span>':''}</td><td class="c">${d}</td>${extra||''}<td class="c">${buyLink(o.n,x)}</td><td class="c">${myBtn(o.id)}</td>`;}
+ return `<td class="rank" style="font-size:14px">${k}</td><td class="c">${kindTag(o)}</td><td class="c">${brCell(o.id)}</td><td style="min-width:200px"><a class="pname" href="${href}">${esc(o.n)}</a>${x?' <span class="tag n">수출용</span>':''}${rcTag(o.id)}</td><td style="min-width:130px;word-break:keep-all">${mk}${opt.ref&&o.m!==opt.ref.m?' <span class="tag b">다른 제조원</span>':''}</td><td class="c">${ff}${opt.ref&&o.f!==opt.ref.f?' <span class="tag b">다른 제형</span>':''}</td><td class="c" style="white-space:nowrap">${d}</td><td class="num">${prCell(o.id)}${opt.ref?prDiff(o.id,opt.ref.id):''}</td>${extra||''}<td class="c">${buyLink(o.n,x)}</td><td class="c">${myBtn(o.id)}</td>`;}
 let ALL=null, ALLP=null, AQ='', AN=20, ASORT='dt';
 const nz=s=>String(s||'').replace(/\s+/g,'').replace(/（/g,'(').replace(/）/g,')');
 function loadAll(){
@@ -650,7 +658,7 @@ function aResults(){
   if(!hit.length) return box(kchips+`<p class="note">이 구분에는 찾은 제품이 없습니다.</p>`);
   const S=hit.slice(0,AN);
   return box(kchips+`<div class="chips" style="margin-bottom:8px"><span class="note">${num(hit.length)}개 찾음</span><span class="label" style="margin-left:8px">정렬</span><button class="sort${ASORT==='dt'?' on':''}" data-asort="dt">최근 신고 순</button><button class="sort${ASORT==='same'?' on':''}" data-asort="same">같은 배합 많은 순</button></div>
-<div class="tablebox"><table style="min-width:1040px"><thead><tr>${PH('<th>같은 배합</th>')}</tr></thead><tbody>
+<div class="tablebox"><table style="min-width:1160px"><thead><tr>${PH('<th>같은 배합</th>')}</tr></thead><tbody>
 ${S.map((o,k)=>`<tr>${PC(o,k+1,`<td>${aTags(o)}</td>`)}</tr>`).join('')}
 </tbody></table></div>${hit.length>AN?`<div style="text-align:center;margin-top:10px"><button class="sort" data-amore="1">${num(Math.min(20,hit.length-AN))}개 더 보기 (남은 ${num(hit.length-AN)}개)</button></div>`:''}`);
 }
@@ -670,14 +678,14 @@ function searchHero(){
 /* 거의 쌍둥이 비교표: A에만 / B에만 */
 function nearTable(o){
   const me=new Set(o.t), L=o.nr.map(i=>ALL.R[i]).sort((a,b)=>b.d.localeCompare(a.d));
-  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1240px"><thead><tr>${PH('<th>같은 원료</th><th>이 제품에만 있는 원료</th><th>그 제품에만 있는 원료</th>')}</tr></thead><tbody>
+  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1360px"><thead><tr>${PH('<th>같은 원료</th><th>이 제품에만 있는 원료</th><th>그 제품에만 있는 원료</th>')}</tr></thead><tbody>
 ${L.map((q,k)=>{const qs=new Set(q.t),onlyMe=o.t.filter(t=>!qs.has(t)),onlyQ=q.t.filter(t=>!me.has(t)),same=o.t.length-onlyMe.length;
  return `<tr>${PC(q,k+1,`<td class="num">${same}개</td><td>${onlyMe.map(t=>`<span class="tag b">${esc(tkn(t))}</span>`).join('')||'<span class="muted">없음</span>'}</td><td>${onlyQ.map(t=>`<span class="tag w">${esc(tkn(t))}</span>`).join('')||'<span class="muted">없음</span>'}</td>`,{ref:o})}</tr>`;}).join('')}
 </tbody></table></div>`;
 }
 function twinList(o){
   const L=(o.tw?ALL.tw[o.tw]:[]).filter(q=>q!==o).sort((a,b)=>b.d.localeCompare(a.d));
-  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1000px"><thead><tr>${PH()}</tr></thead><tbody>
+  return `<div class="tablebox" style="margin-top:12px;border-radius:10px"><table style="min-width:1120px"><thead><tr>${PH()}</tr></thead><tbody>
 ${L.map((q,k)=>`<tr>${PC(q,k+1,'',{ref:o})}</tr>`).join('')}</tbody></table></div>`;
 }
 const NEARNOTE='거의 쌍둥이는 같은 제조원·같은 제형에서 기능성 원료(주원료·혼합제제 원료)가 모두 같고, 원재료 6개 이상이 같으며, 기타·캡슐 원료만 한쪽당 1~2개 다른 제품입니다. 같은 브랜드의 리뉴얼, 이름만 바뀐 원료 표기도 포함될 수 있고, 어느 쪽이 먼저 만든 배합인지나 계약 관계는 신고 데이터로 알 수 없습니다.';
@@ -702,6 +710,7 @@ function adetail(id){
 <a class="back" href="#home">← 검색으로</a>
 <div><h1>${esc(o.n)}</h1><p class="lead">제조원 ${esc(o.m)} · ${o.k?'품목유형 ':''}${esc(o.f)} · ${o.k?'보고일':'신고일'} ${o.d}</p><div class="chips" style="margin-top:8px">${kindTag(o)}${aTags(o)}${myB('cur',o.id,'지금 먹는 조합')}${myB('alt',o.id,'비교해 볼 조합')}${buyLink(o.n,o.x)}</div></div>
 ${o.k?`<div class="card" style="border-color:var(--warn);background:var(--warn-soft)"><b>이 제품은 건강기능식품이 아니라 일반식품(${esc(o.f)})으로 신고된 제품입니다.</b><p class="note" style="margin-top:6px">식약처의 건강기능식품 기능성 인정을 받은 제품이 아닙니다. 매일 정해진 양을 먹도록 안내하고 건강 원료가 들어 있어 이 사이트에 함께 보여 드립니다.</p>${o.us?`<p class="note" style="margin-top:6px">신고된 섭취방법: ${esc(o.us)}</p>`:''}</div>`:''}
+<div class="card"><h2>가격</h2>${PR[id]&&PR[id].pr?`<div class="row" style="margin-top:10px"><div class="tile" style="flex:1 1 140px;padding:10px 12px"><span>판매가</span><b style="font-size:18px">${wonR(PR[id].pr)}</b><small>${PR[id].d?num(PR[id].d)+'일분':'며칠분 확인 전'}</small></div><div class="tile" style="flex:1 1 140px;padding:10px 12px"><span>하루 가격</span><b style="font-size:18px">${prDay(id)!=null?wonR(prDay(id)):'-'}</b><small>판매가 ÷ 며칠분</small></div><div class="tile" style="flex:1 1 140px;padding:10px 12px"><span>확인</span><b style="font-size:15px">${esc(PR[id].src||'')}</b><small>${esc(PR[id].at||'')}</small></div></div>`:`<p class="note" style="margin-top:8px">아직 가격을 확인하지 않은 제품입니다. 판매처 가격은 바뀌므로 구매 전 판매 페이지에서 확인해 주세요.</p>`}</div>
 ${RC[id]?`<div class="card" style="border-color:#c62828;background:#fdf3f3"><h2 style="color:#c62828">회수·판매중지 이력 ${RC[id].length}건</h2>${RC[id].map((r,i)=>`<p style="margin-top:8px">${i+1}. <b>${esc(r.d)}</b> · ${esc(r.g)} · ${esc(r.why)}${r.mf||r.ex?`<br><span class="note">해당 제품: ${r.mf?'제조일자 '+esc(r.mf):''}${r.mf&&r.ex?' · ':''}${r.ex?'소비기한 '+esc(r.ex):''}</span>`:''}</p>`).join('')}<p class="note" style="margin-top:8px">회수는 위 제조일자·소비기한 제품에만 해당합니다. 집에 있는 제품 포장의 날짜와 비교해 보세요. 출처: 식약처 회수·판매중지 정보(I0490), 공개된 ${RCM?num(RCM.rows):''}건 기준.</p></div>`:''}
 ${hit?`<div class="card" style="border-color:var(--accent)"><b>${hit[0].name} 1일 함량과 지표가 있는 제품입니다.</b> <a href="#p-${o.id}">함량·상한·부원료 보기 →</a></div>`:''}
 <div class="card"><h2>원재료 ${o.t.length}가지</h2><div style="margin-top:12px">${o.t.map(t=>`<span class="pill">${esc(tkn(t))}</span>`).join('')}</div>
