@@ -126,7 +126,7 @@ const nz=s=>String(s||'').toLowerCase().replace(/[\s·\-_/(),.]/g,'');
 const SYN=[[/오메가3|omega3|오메가쓰리/g,'epa및dha'],[/유산균/g,'프로바이오틱스'],[/비타민씨/g,'비타민c'],[/비타민디/g,'비타민d'],[/밀크시슬/g,'밀크씨슬']];
 const TABS=[['#/','찾기','<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'],['#/my','내 영양제','<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="8" rx="4" transform="rotate(-45 12 13)"/><path d="m9.2 10.2 5.6 5.6"/></svg>'],['#/r','원료별','<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>']];
 let DB=null, PR={}, RC={}, RCM=null, RK=null, RKBY={}, FN=null, ERR='';
-const S={q:'',kind:-1,cat:-1,n:30,form:'',recent:false,norc:false,exp:false,grp:true, rk:'vitc',rsort:'new',rf:'all',rn:30};
+const S={q:'',kind:-1,cat:-1,n:30,form:'',old:false,rold:false,norc:false,exp:false,grp:true, rk:'vitc',rsort:'new',rf:'all',rn:30};
 
 /* ---------- 데이터 ---------- */
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();});
@@ -189,30 +189,29 @@ function terms(){
     return {w,v:[...v]};});
 }
 const FORMS=['정','캡슐','분말','액상'];
-const CUT3=(()=>{const d=new Date();d.setFullYear(d.getFullYear()-3);return d.toISOString().slice(0,10);})();
+const OLD='2020-01-01';   /* 이전 신고 제품은 기본 숨김(자료는 유지). 이름에 검색어가 전부 들어가면 보여 준다 */
 /* 원료 검색어 → 원료별 비교 바로가기 */
 const RKHINT=[['vitc','비타민C',['비타민c']],['vitd','비타민D',['비타민d']],['zinc','아연',['아연']],['mg','마그네슘',['마그네슘']],['ca','칼슘',['칼슘']],['fe','철',['철','철분']],['lut','루테인',['루테인']],['mt','밀크씨슬',['밀크씨슬','실리마린']],['om3','오메가3',['epa및dha','오메가3']],['pro','프로바이오틱스',['프로바이오틱스']]];
 function search(){
   const T=terms();
   const tset=T.map(t=>{const s=new Set();t.v.forEach(w=>{if(w.length>=2)DB.tkq.forEach((x,i)=>{if(x.includes(w))s.add(i);});});return s;});
-  const bit=S.cat>=0?1<<S.cat:0, full=[], part=[];let best=0,hidExp=0;
+  const bit=S.cat>=0?1<<S.cat:0, full=[], part=[];let best=0,hidExp=0,hidOld=0;
   for(const o of DB.order){
     if(S.kind>=0&&o.k!==S.kind)continue;
     if(bit&&!(o.fn&bit))continue;
     if(S.form&&(o.k||(S.form==='etc'?FORMS.includes(o.f):o.f!==S.form)))continue;
-    if(S.recent&&o.d<CUT3)continue;
     if(S.norc&&RC[o.id])continue;
     let hit=0,nm=0;
     for(let i=0;i<T.length;i++){const inName=T[i].v.some(w=>o.nq.includes(w));if(inName)nm++;if(inName||T[i].v.some(w=>o.q.includes(w))||(tset[i].size&&o.t.some(t=>tset[i].has(t))))hit++;}
-    if(hit===T.length){if(o.x&&!S.exp){hidExp++;continue;}o._nm=nm;full.push(o);}
-    else if(hit&&!full.length&&!(o.x&&!S.exp)){if(hit>best){best=hit;part.length=0;}if(hit===best){o._nm=nm;part.push(o);}}
+    if(hit===T.length){if(o.x&&!S.exp){hidExp++;continue;}if(o.d<OLD&&!S.old&&!(T.length&&nm===T.length)){hidOld++;continue;}o._nm=nm;full.push(o);}
+    else if(hit&&!full.length&&!(o.x&&!S.exp)&&!(o.d<OLD&&!S.old)){if(hit>best){best=hit;part.length=0;}if(hit===best){o._nm=nm;part.push(o);}}
   }
   let L=full.length?full:part;
   if(T.length)L.sort((a,b)=>b._nm-a._nm);            /* 이름에 검색어가 많이 들어간 제품 먼저, 같으면 최근 신고 순 */
   const total=L.length;
   if(S.grp){const seen=new Map(),G=[];for(const o of L){if(o.tw){const g=seen.get(o.tw);if(g){g._more++;continue;}seen.set(o.tw,o);}o._more=0;G.push(o);}L=G;}else L.forEach(o=>o._more=0);
   const hint=RKHINT.filter(h=>T.some(t=>t.v.some(w=>h[2].includes(w)))).slice(0,2);
-  return {L,T,total,hidExp,hint,partial:!full.length&&part.length>0,best};
+  return {L,T,total,hidExp,hidOld,hint,partial:!full.length&&part.length>0,best};
 }
 function homeView(){
   const active=(DB?terms().length:S.q.trim())||S.cat>=0, typed=S.q.trim();
@@ -221,11 +220,11 @@ function homeView(){
   if(!DB) res=ERR?`<p class="empty">${ERR}</p>`:loading();
   else if(active){const R=search(),L=R.L;
     res=`<div>${R.hint.map(h=>`<a class="pc" href="#/r/${h[0]}" style="border-color:var(--acc);background:var(--acc-s);margin-bottom:8px"><h3 style="font-size:15px;color:var(--acc-d)">${h[1]} 하루 함량으로 비교하기 →</h3><p class="sub">${h[1]} 제품만 모아 하루 함량과 부원료 수로 비교합니다</p></a>`).join('')}
-<p class="note" style="margin-bottom:8px"><b style="color:var(--ink)">${num(R.total)}개</b>${S.grp&&L.length<R.total?` · 같은 배합을 묶어 ${num(L.length)}묶음`:''} · ${R.T.length?'이름 일치 먼저, 최근 신고 순':'최근 신고 순'}${R.T.length>1?` · ${R.T.map(t=>esc(t.w)).join(' + ')} ${R.partial?'':'모두 포함'}`:''}${S.cat>=0?` · 기능성 분야 '${esc(FN[S.cat])}'`:''}</p>
+<p class="note" style="margin-bottom:8px"><b style="color:var(--ink)">${num(R.total)}개</b>${S.grp&&L.length<R.total?` · 같은 배합을 묶어 ${num(L.length)}묶음`:''} · ${R.T.length?'이름 일치 먼저, 최근 신고 순':'최근 신고 순'}${R.T.length>1?` · ${R.T.map(t=>esc(t.w)).join(' + ')} ${R.partial?'':'모두 포함 (제품명·제조사·원료 어디든)'}`:''}${S.cat>=0?` · 기능성 분야 '${esc(FN[S.cat])}'`:''}</p>
 ${R.partial?`<p class="card" style="padding:10px 12px;margin:0 0 10px;font-size:13.5px;background:var(--warn-s);border-color:transparent;color:var(--warn)">검색어가 전부 들어간 제품이 없어, ${R.T.length}개 중 ${R.best}개가 맞는 제품을 대신 보여 드립니다.</p>`:''}
 <div class="chips scroll" style="margin-bottom:6px">${[[-1,'전체'],[0,'건강기능식품'],[1,'일반식품']].map(([v,t])=>`<button class="chip${S.kind===v?' on':''}" data-kind="${v}">${t}</button>`).join('')}</div>
-<div class="chips scroll" style="margin-bottom:6px">${FORMS.concat(['etc']).map(f=>`<button class="chip${S.form===f?' on':''}" data-form="${f}">${f==='etc'?'그 외 제형':f}</button>`).join('')}<button class="chip${S.recent?' on':''}" data-tg="recent">최근 3년 신고</button><button class="chip${S.norc?' on':''}" data-tg="norc">회수 이력 없음</button></div>
-<div class="chips scroll" style="margin-bottom:10px"><button class="chip${S.grp?' on':''}" data-tg="grp">같은 배합 묶기</button>${R.hidExp||S.exp?`<button class="chip${S.exp?' on':''}" data-tg="exp">${S.exp?'수출용 포함 중':`수출용 ${num(R.hidExp)}개 숨김 · 보기`}</button>`:''}</div>
+<div class="chips scroll" style="margin-bottom:6px">${FORMS.concat(['etc']).map(f=>`<button class="chip${S.form===f?' on':''}" data-form="${f}">${f==='etc'?'그 외 제형':f}</button>`).join('')}<button class="chip${S.norc?' on':''}" data-tg="norc">회수 이력 없음</button></div>
+<div class="chips scroll" style="margin-bottom:10px"><button class="chip${S.grp?' on':''}" data-tg="grp">같은 배합 묶기</button>${R.hidOld||S.old?`<button class="chip${S.old?' on':''}" data-tg="old">${S.old?'2020년 이전 포함 중':`2020년 이전 ${num(R.hidOld)}개 숨김 · 보기`}</button>`:''}${R.hidExp||S.exp?`<button class="chip${S.exp?' on':''}" data-tg="exp">${S.exp?'수출용 포함 중':`수출용 ${num(R.hidExp)}개 숨김 · 보기`}</button>`:''}</div>
 ${S.form?'<p class="note" style="margin:-4px 0 8px">제형은 건강기능식품 신고서에만 있어, 제형을 고르면 일반식품은 빠집니다.</p>':''}
 <div class="list two">${L.slice(0,S.n).map(o=>card(o,o._more?`<p class="sub" style="margin-top:8px;font-weight:700;color:var(--blue)">${twWord(o)} ${o._more}개 더 있음 · 눌러서 보기</p>`:'')).join('')||'<p class="empty">찾는 제품이 없습니다. 제품명 일부나 원료 이름으로 다시 찾아보세요.</p>'}</div>
 ${L.length>S.n?`<button class="more" data-more="n">더 보기 (${num(L.length-S.n)}개 남음)</button>`:''}
@@ -324,14 +323,15 @@ const hasPR=()=>Object.keys(PR).length>0;
 function rankView(){
   if(!DB||!RK) return ERR?`<p class="empty">${ERR}</p>`:loading();
   const g=RK.find(x=>x.key===S.rk)||RK[0];
-  const all=g.P.map(p=>({p,o:DB.byId[p.id]})).filter(x=>x.o&&!x.o.x), known=all.filter(x=>x.p.dm!=null);
+  const all0=g.P.map(p=>({p,o:DB.byId[p.id]})).filter(x=>x.o&&!x.o.x), nOld=all0.filter(x=>x.o.d<OLD).length, all=S.rold?all0:all0.filter(x=>x.o.d>=OLD), known=all.filter(x=>x.p.dm!=null);
   const F={all:['전체',()=>true],ok:[`${g.rl} 이상 · ${g.ull} 이내`,x=>x.p.dm!=null&&x.p.dm>=g.rda&&x.p.dm<=g.ul],over:[`${g.ull} 초과`,x=>x.p.dm!=null&&x.p.dm>g.ul],low:[`${g.rl} 미만`,x=>x.p.dm!=null&&x.p.dm<g.rda],na:['함량 계산 안 됨',x=>x.p.dm==null]};
   const L=all.filter(F[S.rf][1]).sort(RSORT[S.rsort][1]);
   const dms=known.map(x=>x.p.dm).sort((a,b)=>a-b), med=dms.length?dms[Math.floor(dms.length/2)]:null;
   return `<div class="stack"><div><h1>원료별 비교</h1><p class="lead">한 가지 원료가 주원료인 제품끼리, 신고서로 계산한 하루 함량을 비교합니다.</p></div>
 <div class="chips scroll">${RK.map(x=>`<a class="chip${x===g?' on':''}" href="#/r/${x.key}">${esc(x.name)}</a>`).join('')}</div>
-<div class="grid2"><div class="st n"><span>제품 수</span><b>${num(all.length)}개</b><small>수출용 제외</small></div><div class="st n"><span>함량 계산됨</span><b>${num(known.length)}개</b><small>${Math.round(known.length/all.length*100)}%</small></div><div class="st n"><span>가장 흔한 하루 함량</span><b>${med!=null?amt(mode(dms),g):'-'}</b><small>중간값 ${med!=null?amt(med,g):'-'}</small></div><div class="st ${known.some(x=>x.p.dm>g.ul)?'w':'n'}"><span>${g.ull} 초과</span><b>${num(known.filter(x=>x.p.dm>g.ul).length)}개</b><small>${esc(g.ulnote)}</small></div></div>
+<div class="grid2"><div class="st n"><span>제품 수</span><b>${num(all.length)}개</b><small>수출용${S.rold?'':'·2020년 이전'} 제외</small></div><div class="st n"><span>함량 계산됨</span><b>${num(known.length)}개</b><small>${Math.round(known.length/all.length*100)}%</small></div><div class="st n"><span>가장 흔한 하루 함량</span><b>${med!=null?amt(mode(dms),g):'-'}</b><small>중간값 ${med!=null?amt(med,g):'-'}</small></div><div class="st ${known.some(x=>x.p.dm>g.ul)?'w':'n'}"><span>${g.ull} 초과</span><b>${num(known.filter(x=>x.p.dm>g.ul).length)}개</b><small>${esc(g.ulnote)}</small></div></div>
 <div><p class="lb">보기</p><div class="chips scroll">${Object.keys(F).map(k=>`<button class="chip${S.rf===k?' on':''}" data-rf="${k}">${F[k][0]}<small>${num(all.filter(F[k][1]).length)}</small></button>`).join('')}</div>
+${nOld?`<div class="chips" style="margin-top:8px"><button class="chip${S.rold?' on':''}" data-tg="rold">${S.rold?'2020년 이전 포함 중':`2020년 이전 ${num(nOld)}개 숨김 · 보기`}</button></div>`:''}
 <p class="lb" style="margin-top:10px">정렬</p><div class="chips scroll">${Object.keys(RSORT).map(k=>RSORT[k][2]&&!hasPR()?`<span class="chip" style="opacity:.55;cursor:default" aria-disabled="true">${RSORT[k][0]}<small>가격 확인 전</small></span>`:`<button class="chip${S.rsort===k?' on':''}" data-rsort="${k}">${RSORT[k][0]}</button>`).join('')}</div></div>
 <div class="list two">${L.slice(0,S.rn).map((x,i)=>card(x.o,`<p class="sub" style="margin-top:6px">${i+1}번째 · 부원료 ${x.p.ex}개${x.p.dm==null?' · 함량 '+(x.p.ds==='보류'?'보류':'계산 불가'):''}</p>`)).join('')||'<p class="empty">조건에 맞는 제품이 없습니다.</p>'}</div>
 ${L.length>S.rn?`<button class="more" data-more="rn">더 보기 (${num(L.length-S.rn)}개 남음)</button>`:''}
@@ -348,8 +348,9 @@ function aboutView(){return `<div class="stack"><a class="back" href="#/">← �
 <dt>4. 하루 함량</dt><dd>신고서의 표시량(예: 600mg/1,000mg)과 섭취방법(예: 1일 1회, 1회 1캡슐)으로 계산합니다. 두 가지 이상으로 읽힐 수 있으면 계산하지 않고 '보류'로 둡니다. 오메가3는 EPA와 DHA의 합, 프로바이오틱스는 보장균수(억 CFU)입니다. 식약처 고시의 최대 섭취량을 넘는 계산값은 잘못 읽었을 가능성이 있어 보류했습니다.</dd>
 <dt>5. 회수 이력</dt><dd>식약처 회수·판매중지 공개 정보 ${RCM?num(RCM.rows)+'건':''} 중 신고번호가 정확히 일치하는 제품에만 표시합니다. 회수는 특정 제조일자·소비기한 제품에만 해당합니다.</dd>
 <dt>6. 효능으로 찾기</dt><dd>건강기능식품 신고서의 기능성 문구에 들어 있는 단어로 나눴습니다. 효과를 보증하는 것이 아닙니다.</dd>
-<dt>7. 브랜드와 가격</dt><dd>판매 브랜드와 가격은 신고 자료에 없습니다. 칸은 모든 제품에 두고, 따로 확인한 제품만 출처·확인일과 함께 채웁니다. 확인하지 못한 제품은 '확인 전'으로 표시합니다. 지금 판매 중인지 여부도 신고 자료로는 알 수 없습니다.</dd>
-<dt>8. 출처</dt><dd>식품의약품안전처 식품안전나라 공공데이터(건강기능식품 품목제조 신고사항, 식품 품목제조보고·원재료, 회수·판매중지 정보). 2026-11-30 ~ 12-01 받음.</dd>
+<dt>7. 기본으로 숨기는 제품</dt><dd>수출용 제품과 2020년 이전에 신고된 제품은 목록에서 기본으로 숨깁니다. 숨긴 개수를 항상 보여 드리고, 버튼을 누르면 다시 보입니다. 제품 이름에 검색어가 전부 들어간 제품은 오래됐어도 보여 드립니다. 같은 배합 개수, 회수 이력, 제품 상세는 숨김과 상관없이 전체 자료 기준입니다.</dd>
+<dt>8. 브랜드와 가격</dt><dd>판매 브랜드와 가격은 신고 자료에 없습니다. 칸은 모든 제품에 두고, 따로 확인한 제품만 출처·확인일과 함께 채웁니다. 확인하지 못한 제품은 '확인 전'으로 표시합니다. 지금 판매 중인지 여부도 신고 자료로는 알 수 없습니다.</dd>
+<dt>9. 출처</dt><dd>식품의약품안전처 식품안전나라 공공데이터(건강기능식품 품목제조 신고사항, 식품 품목제조보고·원재료, 회수·판매중지 정보). 2026-11-30 ~ 12-01 받음.</dd>
 </dl></div>
 <p class="note"><a href="v20.html">이전 화면(표 중심) 보기</a></p></div>`;}
 
@@ -378,11 +379,11 @@ app.addEventListener('click',e=>{
   if(d.my){e.preventDefault();togMy(d.my);return;}
   if(d.copy){const A=myCalc(),txt=myText(A);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했습니다')).catch(()=>toast('복사하지 못했습니다'));return;}
   if(d.ex){S.q=d.ex;S.n=30;loadRK().catch(()=>{});}
-  else if(d.clear){S.q='';S.cat=-1;S.kind=-1;S.form='';S.recent=S.norc=S.exp=false;S.grp=true;S.n=30;}
+  else if(d.clear){S.q='';S.cat=-1;S.kind=-1;S.form='';S.old=S.norc=S.exp=false;S.grp=true;S.n=30;}
   else if(d.cat!==undefined){S.cat=S.cat===+d.cat?-1:+d.cat;S.n=30;if(S.cat>=0)loadRK().catch(()=>{});}
   else if(d.kind!==undefined){S.kind=+d.kind;S.n=30;}
   else if(d.form){S.form=S.form===d.form?'':d.form;S.n=30;}
-  else if(d.tg){S[d.tg]=!S[d.tg];S.n=30;}
+  else if(d.tg){S[d.tg]=!S[d.tg];S.n=30;S.rn=30;}
   else if(d.more){S[d.more]+=30;}
   else if(d.rf){S.rf=d.rf;S.rn=30;}
   else if(d.rsort){S.rsort=d.rsort;S.rn=30;}
