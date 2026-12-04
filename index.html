@@ -126,7 +126,7 @@ const nz=s=>String(s||'').toLowerCase().replace(/[\s·\-_/(),.]/g,'');
 const SYN=[[/오메가3|omega3|오메가쓰리/g,'epa및dha'],[/유산균/g,'프로바이오틱스'],[/비타민씨/g,'비타민c'],[/비타민디/g,'비타민d'],[/밀크시슬/g,'밀크씨슬']];
 const TABS=[['#/','찾기','<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'],['#/my','내 영양제','<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="8" rx="4" transform="rotate(-45 12 13)"/><path d="m9.2 10.2 5.6 5.6"/></svg>'],['#/r','원료별','<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>']];
 let DB=null, PR={}, RC={}, RCM=null, RK=null, RKBY={}, FN=null, ERR='';
-const S={q:'',kind:-1,cat:-1,n:30, rk:'vitc',rsort:'new',rf:'all',rn:30};
+const S={q:'',kind:-1,cat:-1,n:30,form:'',recent:false,norc:false,exp:false,grp:true, rk:'vitc',rsort:'new',rf:'all',rn:30};
 
 /* ---------- 데이터 ---------- */
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();});
@@ -138,7 +138,7 @@ const loadDB=Promise.all([get('data/all.json'),get('data/food.json').catch(()=>n
   R.forEach(o=>byId[o.id]=o);
   if(fd){const fm=fd[0],off=m.tk.length;fm.tk.forEach(t=>m.tk.push(t));
     for(let j=1;j<fd.length;j++){const r=fd[j];if(byId[r[0]])continue;const o={i:R.length,k:1,id:r[0],n:r[1],m:fm.mk[r[2]],d:r[3],f:fm.fm[r[4]],t:r[5].map(t=>t+off),tw:r[6]?r[6]+100000:0,x:0,nr:[],v:r[7],us:r[8],fn:0};R.push(o);byId[o.id]=o;}}
-  R.forEach(o=>{if(o.tw)(tw[o.tw]=tw[o.tw]||[]).push(o);o.q=nz(o.n+o.m);});
+  R.forEach(o=>{if(o.tw)(tw[o.tw]=tw[o.tw]||[]).push(o);o.nq=nz(o.n);o.q=o.nq+nz(o.m);});
   const tkq=m.tk.map(nz);
   if(rc){RC=rc.r;RCM=rc.meta;}
   FN=fn?fn.cats:[];
@@ -188,21 +188,31 @@ function terms(){
     if(i===raw.length-1&&w.length>=2){const c=w.charCodeAt(w.length-1)-0xAC00;if(c>=0&&c<11172&&c%28){const cut=w.slice(0,-1)+String.fromCharCode(0xAC00+c-c%28);v.add(cut);v.add(syn(cut));}}
     return {w,v:[...v]};});
 }
+const FORMS=['정','캡슐','분말','액상'];
+const CUT3=(()=>{const d=new Date();d.setFullYear(d.getFullYear()-3);return d.toISOString().slice(0,10);})();
+/* 원료 검색어 → 원료별 비교 바로가기 */
+const RKHINT=[['vitc','비타민C',['비타민c']],['vitd','비타민D',['비타민d']],['zinc','아연',['아연']],['mg','마그네슘',['마그네슘']],['ca','칼슘',['칼슘']],['fe','철',['철','철분']],['lut','루테인',['루테인']],['mt','밀크씨슬',['밀크씨슬','실리마린']],['om3','오메가3',['epa및dha','오메가3']],['pro','프로바이오틱스',['프로바이오틱스']]];
 function search(){
-  const T=terms(), q=nz(S.q);
+  const T=terms();
   const tset=T.map(t=>{const s=new Set();t.v.forEach(w=>{if(w.length>=2)DB.tkq.forEach((x,i)=>{if(x.includes(w))s.add(i);});});return s;});
-  const bit=S.cat>=0?1<<S.cat:0, full=[], part=[];let best=0;
+  const bit=S.cat>=0?1<<S.cat:0, full=[], part=[];let best=0,hidExp=0;
   for(const o of DB.order){
     if(S.kind>=0&&o.k!==S.kind)continue;
     if(bit&&!(o.fn&bit))continue;
-    let hit=0;
-    for(let i=0;i<T.length;i++){if(T[i].v.some(w=>o.q.includes(w))||(tset[i].size&&o.t.some(t=>tset[i].has(t))))hit++;}
-    if(hit===T.length)full.push(o);
-    else if(hit&&!full.length){if(hit>best){best=hit;part.length=0;}if(hit===best)part.push(o);}
+    if(S.form&&(o.k||(S.form==='etc'?FORMS.includes(o.f):o.f!==S.form)))continue;
+    if(S.recent&&o.d<CUT3)continue;
+    if(S.norc&&RC[o.id])continue;
+    let hit=0,nm=0;
+    for(let i=0;i<T.length;i++){const inName=T[i].v.some(w=>o.nq.includes(w));if(inName)nm++;if(inName||T[i].v.some(w=>o.q.includes(w))||(tset[i].size&&o.t.some(t=>tset[i].has(t))))hit++;}
+    if(hit===T.length){if(o.x&&!S.exp){hidExp++;continue;}o._nm=nm;full.push(o);}
+    else if(hit&&!full.length&&!(o.x&&!S.exp)){if(hit>best){best=hit;part.length=0;}if(hit===best){o._nm=nm;part.push(o);}}
   }
-  const L=full.length?full:part;
-  if(T.length)L.sort((a,b)=>(b.q.includes(q)-a.q.includes(q))||(b.q.startsWith(q)-a.q.startsWith(q)));
-  return {L,T,partial:!full.length&&part.length>0,best};
+  let L=full.length?full:part;
+  if(T.length)L.sort((a,b)=>b._nm-a._nm);            /* 이름에 검색어가 많이 들어간 제품 먼저, 같으면 최근 신고 순 */
+  const total=L.length;
+  if(S.grp){const seen=new Map(),G=[];for(const o of L){if(o.tw){const g=seen.get(o.tw);if(g){g._more++;continue;}seen.set(o.tw,o);}o._more=0;G.push(o);}L=G;}else L.forEach(o=>o._more=0);
+  const hint=RKHINT.filter(h=>T.some(t=>t.v.some(w=>h[2].includes(w)))).slice(0,2);
+  return {L,T,total,hidExp,hint,partial:!full.length&&part.length>0,best};
 }
 function homeView(){
   const active=(DB?terms().length:S.q.trim())||S.cat>=0, typed=S.q.trim();
@@ -210,10 +220,14 @@ function homeView(){
   let res='';
   if(!DB) res=ERR?`<p class="empty">${ERR}</p>`:loading();
   else if(active){const R=search(),L=R.L;
-    res=`<div><p class="note" style="margin-bottom:8px"><b style="color:var(--ink)">${num(L.length)}개</b> · 최근 신고 순${R.T.length>1?` · ${R.T.map(t=>esc(t.w)).join(' + ')} ${R.partial?'':'모두 포함'}`:''}${S.cat>=0?` · 기능성 분야 '${esc(FN[S.cat])}'`:''}</p>
+    res=`<div>${R.hint.map(h=>`<a class="pc" href="#/r/${h[0]}" style="border-color:var(--acc);background:var(--acc-s);margin-bottom:8px"><h3 style="font-size:15px;color:var(--acc-d)">${h[1]} 하루 함량으로 비교하기 →</h3><p class="sub">${h[1]} 제품만 모아 하루 함량과 부원료 수로 비교합니다</p></a>`).join('')}
+<p class="note" style="margin-bottom:8px"><b style="color:var(--ink)">${num(R.total)}개</b>${S.grp&&L.length<R.total?` · 같은 배합을 묶어 ${num(L.length)}묶음`:''} · ${R.T.length?'이름 일치 먼저, 최근 신고 순':'최근 신고 순'}${R.T.length>1?` · ${R.T.map(t=>esc(t.w)).join(' + ')} ${R.partial?'':'모두 포함'}`:''}${S.cat>=0?` · 기능성 분야 '${esc(FN[S.cat])}'`:''}</p>
 ${R.partial?`<p class="card" style="padding:10px 12px;margin:0 0 10px;font-size:13.5px;background:var(--warn-s);border-color:transparent;color:var(--warn)">검색어가 전부 들어간 제품이 없어, ${R.T.length}개 중 ${R.best}개가 맞는 제품을 대신 보여 드립니다.</p>`:''}
-<div class="chips" style="margin-bottom:10px">${[[-1,'전체'],[0,'건강기능식품'],[1,'일반식품']].map(([v,t])=>`<button class="chip${S.kind===v?' on':''}" data-kind="${v}">${t}</button>`).join('')}</div>
-<div class="list two">${L.slice(0,S.n).map(o=>card(o)).join('')||'<p class="empty">찾는 제품이 없습니다. 제품명 일부나 원료 이름으로 다시 찾아보세요.</p>'}</div>
+<div class="chips scroll" style="margin-bottom:6px">${[[-1,'전체'],[0,'건강기능식품'],[1,'일반식품']].map(([v,t])=>`<button class="chip${S.kind===v?' on':''}" data-kind="${v}">${t}</button>`).join('')}</div>
+<div class="chips scroll" style="margin-bottom:6px">${FORMS.concat(['etc']).map(f=>`<button class="chip${S.form===f?' on':''}" data-form="${f}">${f==='etc'?'그 외 제형':f}</button>`).join('')}<button class="chip${S.recent?' on':''}" data-tg="recent">최근 3년 신고</button><button class="chip${S.norc?' on':''}" data-tg="norc">회수 이력 없음</button></div>
+<div class="chips scroll" style="margin-bottom:10px"><button class="chip${S.grp?' on':''}" data-tg="grp">같은 배합 묶기</button>${R.hidExp||S.exp?`<button class="chip${S.exp?' on':''}" data-tg="exp">${S.exp?'수출용 포함 중':`수출용 ${num(R.hidExp)}개 숨김 · 보기`}</button>`:''}</div>
+${S.form?'<p class="note" style="margin:-4px 0 8px">제형은 건강기능식품 신고서에만 있어, 제형을 고르면 일반식품은 빠집니다.</p>':''}
+<div class="list two">${L.slice(0,S.n).map(o=>card(o,o._more?`<p class="sub" style="margin-top:8px;font-weight:700;color:var(--blue)">${twWord(o)} ${o._more}개 더 있음 · 눌러서 보기</p>`:'')).join('')||'<p class="empty">찾는 제품이 없습니다. 제품명 일부나 원료 이름으로 다시 찾아보세요.</p>'}</div>
 ${L.length>S.n?`<button class="more" data-more="n">더 보기 (${num(L.length-S.n)}개 남음)</button>`:''}
 ${S.cat>=0&&S.kind!==0?'<p class="note" style="margin-top:10px">기능성 분야는 건강기능식품 신고서의 기능성 문구로 나눕니다. 일반식품은 기능성을 인정받지 않아 여기에 나오지 않습니다.</p>':''}</div>`;
   }else res=`<div class="card"><p class="lb">까보니가 알려 드리는 3가지</p>
@@ -358,15 +372,17 @@ function refreshRes(){const a=document.activeElement&&document.activeElement.id=
 let tm;app.addEventListener('input',e=>{if(e.target.id!=='q')return;S.q=e.target.value;S.n=30;clearTimeout(tm);tm=setTimeout(()=>{if(S.q.trim())loadRK().catch(()=>{});refreshRes();},180);});
 app.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter')e.target.blur();});
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-ex],[data-clear],[data-cat],[data-kind],[data-more],[data-my],[data-rf],[data-rsort],[data-copy],[data-jump],[data-back]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-ex],[data-clear],[data-cat],[data-kind],[data-form],[data-tg],[data-more],[data-my],[data-rf],[data-rsort],[data-copy],[data-jump],[data-back]');if(!t)return;const d=t.dataset;
   if(d.back){e.preventDefault();if(history.length>1)history.back();else location.hash=lastList;return;}
   if(d.jump){e.preventDefault();const n=document.getElementById(d.jump);if(n)n.scrollIntoView({behavior:'smooth',block:'start'});return;}
   if(d.my){e.preventDefault();togMy(d.my);return;}
   if(d.copy){const A=myCalc(),txt=myText(A);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('복사했습니다')).catch(()=>toast('복사하지 못했습니다'));return;}
   if(d.ex){S.q=d.ex;S.n=30;loadRK().catch(()=>{});}
-  else if(d.clear){S.q='';S.cat=-1;S.kind=-1;S.n=30;}
+  else if(d.clear){S.q='';S.cat=-1;S.kind=-1;S.form='';S.recent=S.norc=S.exp=false;S.grp=true;S.n=30;}
   else if(d.cat!==undefined){S.cat=S.cat===+d.cat?-1:+d.cat;S.n=30;if(S.cat>=0)loadRK().catch(()=>{});}
   else if(d.kind!==undefined){S.kind=+d.kind;S.n=30;}
+  else if(d.form){S.form=S.form===d.form?'':d.form;S.n=30;}
+  else if(d.tg){S[d.tg]=!S[d.tg];S.n=30;}
   else if(d.more){S[d.more]+=30;}
   else if(d.rf){S.rf=d.rf;S.rn=30;}
   else if(d.rsort){S.rsort=d.rsort;S.rn=30;}
