@@ -179,28 +179,39 @@ const coupang=o=>`https://www.coupang.com/np/search?q=${encodeURIComponent(o.n)}
 const loading=()=>`<div class="stack"><div class="load"><i></i></div><p class="note">식약처 신고 제품 목록을 불러오는 중입니다…</p></div>`;
 
 /* ---------- 찾기 ---------- */
+/* 검색어: 공백·쉼표·+ 로 나눠 모두 포함(AND). 입력 중인 낱자(ㅁ)와 마지막 글자의 받침(비탐→비타)은 너그럽게 본다.
+   전부 맞는 제품이 없으면 가장 많이 맞는 제품을 대신 보여 준다. */
+const syn=x=>{let y=x;SYN.forEach(([a,b])=>y=y.replace(a,b));return y;};
+function terms(){
+  const raw=S.q.toLowerCase().split(/[\s,，+&]+/).map(w=>nz(w).replace(/[ㄱ-ㆎ]/g,'')).filter(Boolean);
+  return raw.map((w,i)=>{const v=new Set([w,syn(w)]);
+    if(i===raw.length-1&&w.length>=2){const c=w.charCodeAt(w.length-1)-0xAC00;if(c>=0&&c<11172&&c%28){const cut=w.slice(0,-1)+String.fromCharCode(0xAC00+c-c%28);v.add(cut);v.add(syn(cut));}}
+    return {w,v:[...v]};});
+}
 function search(){
-  const syn=x=>{let y=x;SYN.forEach(([a,b])=>y=y.replace(a,b));return y;};
-  const q=nz(S.q), words=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(nz).filter(Boolean).map(w=>{const y=syn(w);return y===w?[w]:[w,y];});
-  const tset=words.map(ws=>{const s=new Set();ws.forEach(w=>{if(w.length>=2)DB.tkq.forEach((t,i)=>{if(t.includes(w))s.add(i);});});return s;});
-  const bit=S.cat>=0?1<<S.cat:0, out=[];
+  const T=terms(), q=nz(S.q);
+  const tset=T.map(t=>{const s=new Set();t.v.forEach(w=>{if(w.length>=2)DB.tkq.forEach((x,i)=>{if(x.includes(w))s.add(i);});});return s;});
+  const bit=S.cat>=0?1<<S.cat:0, full=[], part=[];let best=0;
   for(const o of DB.order){
     if(S.kind>=0&&o.k!==S.kind)continue;
     if(bit&&!(o.fn&bit))continue;
-    let ok=true;
-    for(let i=0;i<words.length;i++){if(words[i].some(w=>o.q.includes(w)))continue;const ts=tset[i];if(ts.size&&o.t.some(t=>ts.has(t)))continue;ok=false;break;}
-    if(ok)out.push(o);
+    let hit=0;
+    for(let i=0;i<T.length;i++){if(T[i].v.some(w=>o.q.includes(w))||(tset[i].size&&o.t.some(t=>tset[i].has(t))))hit++;}
+    if(hit===T.length)full.push(o);
+    else if(hit&&!full.length){if(hit>best){best=hit;part.length=0;}if(hit===best)part.push(o);}
   }
-  if(words.length){const full=q;out.sort((a,b)=>(b.q.includes(full)-a.q.includes(full))||(b.q.startsWith(full)-a.q.startsWith(full)));}
-  return out;
+  const L=full.length?full:part;
+  if(T.length)L.sort((a,b)=>(b.q.includes(q)-a.q.includes(q))||(b.q.startsWith(q)-a.q.startsWith(q)));
+  return {L,T,partial:!full.length&&part.length>0,best};
 }
 function homeView(){
-  const active=S.q.trim()||S.cat>=0;
+  const active=(DB?terms().length:S.q.trim())||S.cat>=0, typed=S.q.trim();
   const catChips=FN?FN.map((c,i)=>`<button class="chip${S.cat===i?' on':''}" data-cat="${i}">${esc(c)}</button>`).join(''):'';
   let res='';
   if(!DB) res=ERR?`<p class="empty">${ERR}</p>`:loading();
-  else if(active){const L=search();
-    res=`<div><p class="note" style="margin-bottom:8px"><b style="color:var(--ink)">${num(L.length)}개</b> · 최근 신고 순${S.cat>=0?` · 기능성 분야 '${esc(FN[S.cat])}'`:''}</p>
+  else if(active){const R=search(),L=R.L;
+    res=`<div><p class="note" style="margin-bottom:8px"><b style="color:var(--ink)">${num(L.length)}개</b> · 최근 신고 순${R.T.length>1?` · ${R.T.map(t=>esc(t.w)).join(' + ')} ${R.partial?'':'모두 포함'}`:''}${S.cat>=0?` · 기능성 분야 '${esc(FN[S.cat])}'`:''}</p>
+${R.partial?`<p class="card" style="padding:10px 12px;margin:0 0 10px;font-size:13.5px;background:var(--warn-s);border-color:transparent;color:var(--warn)">검색어가 전부 들어간 제품이 없어, ${R.T.length}개 중 ${R.best}개가 맞는 제품을 대신 보여 드립니다.</p>`:''}
 <div class="chips" style="margin-bottom:10px">${[[-1,'전체'],[0,'건강기능식품'],[1,'일반식품']].map(([v,t])=>`<button class="chip${S.kind===v?' on':''}" data-kind="${v}">${t}</button>`).join('')}</div>
 <div class="list two">${L.slice(0,S.n).map(o=>card(o)).join('')||'<p class="empty">찾는 제품이 없습니다. 제품명 일부나 원료 이름으로 다시 찾아보세요.</p>'}</div>
 ${L.length>S.n?`<button class="more" data-more="n">더 보기 (${num(L.length-S.n)}개 남음)</button>`:''}
@@ -212,8 +223,8 @@ ${S.cat>=0&&S.kind!==0?'<p class="note" style="margin-top:10px">기능성 분야
 <p class="note" style="margin-top:8px">건강기능식품 ${num(DB.nH)}개, 영양제처럼 파는 일반식품 ${num(DB.nF)}개를 담았습니다.</p></div>`;
   return `<div class="stack">
 <div class="hero"><h1>지금 먹는 영양제,<br><em>까보니</em> 어떨까요?</h1><p class="lead">제품 이름이나 원료를 넣어 보세요. 식약처 신고 자료 그대로 보여 드립니다.</p></div>
-<div><input class="q" id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="제품명 · 제조사 · 원료" value="${esc(S.q)}" aria-label="제품 검색">
-<div class="chips" style="margin-top:9px">${['비타민C 1000','오메가3','루테인'].map(e=>`<button class="chip" data-ex="${e}">${e}</button>`).join('')}${active?'<button class="chip" data-clear="1">지우기 ✕</button>':''}</div></div>
+<div><input class="q" id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="제품명 · 제조사 · 원료 (여러 개는 띄어쓰기)" value="${esc(S.q)}" aria-label="제품 검색">
+<div class="chips" style="margin-top:9px">${['비타민C 1000','오메가3','루테인'].map(e=>`<button class="chip" data-ex="${e}">${e}</button>`).join('')}${active||typed?'<button class="chip" data-clear="1">지우기 ✕</button>':''}</div></div>
 ${FN&&FN.length?`<div><p class="lb">효능으로 찾기</p><div class="chips scroll">${catChips}</div></div>`:''}
 <div id="res">${res}</div></div>`;
 }
